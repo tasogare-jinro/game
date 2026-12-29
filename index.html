@@ -216,6 +216,20 @@ body.day .rdbox{background:#efe3c8}
 .log-d{margin-bottom:12px}.log-h{font-weight:800;color:var(--gold);border-bottom:1px solid var(--line);margin-bottom:4px;letter-spacing:.08em}
 .log-l{font-size:14px;line-height:1.7}.log-v{font-size:13.5px;line-height:1.7;background:rgba(0,0,0,.18);padding:3px 8px;border-radius:3px;margin:3px 0}
 body.day .log-v{background:rgba(255,255,255,.45)}
+.avsel{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:0 0 12px}
+.avopt{aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:#2a1e14 center 35%/cover no-repeat;padding:0;cursor:pointer}
+.avopt.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.avopt.auto{font-size:10px;color:var(--ink);background:var(--panel2);font-family:inherit;line-height:1.1}
+.passbar{position:sticky;bottom:0;z-index:30;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(16,12,9,0),rgba(16,12,9,.95) 35%)}
+body.day .passbar{background:linear-gradient(180deg,rgba(232,219,190,0),rgba(232,219,190,.95) 35%)}
+.passlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pp{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+body.day .pp{background:rgba(255,255,255,.45)}
+.pp .av{flex:none}
+.pp span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp i{font-style:normal;font-size:11px;padding:1px 6px;border-radius:3px;border:1px solid var(--line)}
+.pp.todo{border-color:var(--gold)}.pp.todo i{background:var(--gold);color:#2a1806}
+.pp.done{opacity:.6}.pp.dead{opacity:.45}
 </style>
 </head>
 <body>
@@ -263,6 +277,18 @@ async function FireNet(){
   const app=A.initializeApp(FIREBASE_CONFIG),auth=AU.getAuth(app),cred=await AU.signInAnonymously(auth),db=D.getDatabase(app),r=p=>D.ref(db,p);
   return {uid:cred.user.uid,on:(p,cb)=>D.onValue(r(p),s=>cb(s.val()),e=>{console.warn('listen',p,e.code);cb(null)}),
     get:async p=>(await D.get(r(p))).val(),set:(p,v)=>D.set(r(p),v),push:(p,v)=>D.push(r(p),v)};
+}
+function LocalNet(){
+  const KEY='jo_pass_db';let T=LS.get(KEY,{})||{};const subs=[];let tm=null;
+  const at=p=>p.split('/').reduce((a,k)=>a==null?undefined:a[k],T);
+  const save=()=>{clearTimeout(tm);tm=setTimeout(()=>LS.set(KEY,T),400)};
+  const fire=()=>subs.slice().forEach(s=>{const v=at(s.p),j=J(v===undefined?null:v);if(j!==s.last){s.last=j;try{s.cb(PJ(j))}catch(e){console.error(e)}}});
+  const set=(p,v)=>{const ks=p.split('/');let a=T;for(let i=0;i<ks.length-1;i++){if(a[ks[i]]==null||typeof a[ks[i]]!=='object')a[ks[i]]={};a=a[ks[i]]}
+    const k=ks[ks.length-1];if(v==null)delete a[k];else a[k]=PJ(J(v));save();setTimeout(fire,0);return Promise.resolve()};
+  return {uid:'host',local:true,on(p,cb){const s={p,cb,last:undefined};subs.push(s);setTimeout(fire,0);return()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}},
+    get:p=>{const v=at(p);return Promise.resolve(v===undefined?null:PJ(J(v)))},set,
+    push:(p,v)=>set(p+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),v),
+    reset(){T={};LS.set(KEY,{});fire()}};
 }
 let Net=null;
 
@@ -406,7 +432,7 @@ const PRESETS=[
 
 /* ===================== 状態 ===================== */
 const DEF_CFG={randLovers:false,noFirstKill:true,reveal:false,showComp:true,showVotes:true,talk:240};
-const U={screen:'home',img:LS.get('jo_img',null),name:LS.get('jo_name',''),counts:LS.get('jo_counts',{}),cfg:Object.assign({},DEF_CFG,LS.get('jo_cfg',{})),tab:'preset',level:'normal',sel:[],opt:null,k:null,showRole:null,chat:false,ch:null,seen:LS.get('jo_seen',{}),err:'',menu:false,dex:false,quitAsk:false};
+const U={screen:'home',img:LS.get('jo_img',null),av:LS.get('jo_av',0),name:LS.get('jo_name',''),counts:LS.get('jo_counts',{}),cfg:Object.assign({},DEF_CFG,LS.get('jo_cfg',{})),tab:'preset',level:'normal',sel:[],opt:null,k:null,showRole:null,chat:false,ch:null,seen:LS.get('jo_seen',{}),err:'',menu:false,dex:false,quitAsk:false};
 const S={uid:null,code:null,host:null,players:{},pub:null,priv:null,unsub:[],chats:{},chatUnsub:{}};
 const amHost=()=>S.host&&S.host===S.uid;
 
@@ -808,20 +834,23 @@ function homeHTML(){
   return `<div class="hero2"><div class="frame" role="img" aria-label="満月の夜の村"></div>
   <p class="latin">THE VILLAGE OF THE MOON</p><h1>オンライン人狼</h1><p class="orn">❦ ✥ ❦</p><p class="mute">部屋コードで集まって、それぞれのスマホで遊ぶ人狼。役職${IDS.length}種・秘密チャット付き。</p></div>
   ${configured()?'':'<div class="card err">Firebaseの設定がまだです。READMEの手順で index.html に設定を貼り付けてください。</div>'}
-  <div class="row" style="gap:14px;margin-bottom:10px"><label class="avpick" aria-label="顔写真を選ぶ"><input type="file" accept="image/*" data-f="img" hidden>${U.img?`<img src="${esc(U.img)}" alt="">`:'<span>＋<br>写真</span>'}</label><div class="mute">顔写真（任意）<br>タップしてスマホの写真を選ぶか、撮影できます。みんなの画面にアイコンとして出ます。</div></div>
+  <div class="row" style="gap:14px;margin-bottom:10px"><label class="avpick" aria-label="顔写真を選ぶ"><input type="file" accept="image/*" data-f="img" hidden>${U.img?`<img src="${esc(U.img)}" alt="">`:U.av?`<img src="av/${U.av}.jpg" alt="">`:'<span>＋<br>写真</span>'}</label><div class="mute">アイコン（任意）<br>丸をタップすると顔写真を選べます。下の肖像画から選ぶこともできます。</div></div>
+  <div class="avsel">${Array.from({length:15},(_,k)=>k+1).map(i=>`<button class="avopt${!U.img&&U.av===i?' on':''}" data-a="avPick" data-v="${i}" style="background-image:url(av/${i}.jpg)" aria-label="肖像画${i}"></button>`).join('')}<button class="avopt auto${!U.img&&!U.av?' on':''}" data-a="avPick" data-v="0">おまかせ</button></div>
   <label class="mute" for="nm">あなたの名前</label><input id="nm" class="inp" data-f="name" value="${esc(U.name)}" maxlength="10" placeholder="例：たろう">
   <button class="btn big" data-a="create" ${configured()?'':'disabled'}>部屋を作る（ホスト）</button>
   <div class="row"><input class="inp" data-f="code" id="cd" inputmode="numeric" maxlength="4" placeholder="部屋コード4桁" style="flex:1"><button class="btn" data-a="join" style="flex:0 0 40%" ${configured()?'':'disabled'}>参加</button></div>
   ${U.err?`<p class="err">${esc(U.err)}</p>`:''}
+  <button class="btn sub" data-a="passStart">📱 1台で回して遊ぶ（ネット不要）</button>${U.offline?`<p class="mute" style="text-align:center">今はネットにつながっていません。1台で回して遊ぶモードは使えます。</p>`:''}
   <button class="btn ghost" data-a="dexOpen">役職カード一覧（${IDS.length}種）</button>
   <button class="btn ghost" data-a="histOpenList">これまでの対戦記録</button>
   <div class="card"><b>遊び方</b><p>1. 1人が「部屋を作る」。出てきた4桁のコードをみんなに伝える。</p><p>2. 全員がコードを入れて参加。ホストが配役を決めて開始。</p><p>3. 夜は全員が同時に自分のスマホで行動。朝が来たら対面で議論して、スマホで投票。</p><p class="mute">ホストのスマホが審判役です。ホストが画面を閉じるとゲームが止まるので、開いたままにしてください。</p></div>`;
 }
 function lobbyHTML(st){
   const ps=plist(),n=ps.length,host=amHost();
-  let h=`<div class="top"><span class="tag">待合室</span><button class="mini" data-a="leave">退室</button></div>
+  let h=S.pass?`<div class="top"><span class="tag">1台で遊ぶ（ネット不要）</span><button class="mini" data-a="leave">やめる</button></div>
+  <div class="card"><b>遊ぶ人を登録（${n}人）</b><p class="mute">このスマホを順番に回して遊びます。参加する全員の名前を入れてください。</p><div class="row"><input id="pn" class="inp" maxlength="10" placeholder="名前" style="flex:1;margin:0"><button class="btn" style="margin:0;flex:0 0 30%" data-a="passAdd">追加</button></div>${U.pErr?`<p class="err">${esc(U.pErr)}</p>`:''}`:`<div class="top"><span class="tag">待合室</span><button class="mini" data-a="leave">退室</button></div>
   <p class="mute" style="text-align:center">部屋コード</p><div class="code">${esc(S.code)}</div>
-  <div class="card"><b>参加者 ${n}人</b><label class="mini avbtn"><input type="file" accept="image/*" data-f="img" hidden>自分の顔写真を変更</label><div class="plist" style="margin-top:8px">${ps.map(p=>`<span class="${p.uid===S.uid?'me':''}">${av(p.uid,p.name)}${esc(p.name)}${host&&p.uid!==S.uid?` <button class="mini" style="min-height:28px;padding:0 8px" data-a="kick" data-v="${esc(p.uid)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</span>`).join('')}</div></div>`;
+  <div class="card"><b>参加者 ${n}人</b><label class="mini avbtn"><input type="file" accept="image/*" data-f="img" hidden>自分の顔写真を変更</label>`;h+=`<div class="plist" style="margin-top:8px">${ps.map(p=>`<span class="${p.uid===S.uid?'me':''}">${av(p.uid,p.name)}${esc(p.name)}${host&&p.uid!==S.uid?` <button class="mini" style="min-height:28px;padding:0 8px" data-a="kick" data-v="${esc(p.uid)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</span>`).join('')}</div></div>`;
   if(!host){
     return h+`<div class="card"><b>配役（ホストが選択中）</b>${st.counts&&Object.keys(st.counts).length?chipsOf(st.counts):'<p class="mute">まだ決まっていません</p>'}</div><div class="lantern"></div><p class="mute" style="text-align:center">ホストが開始するのを待っています</p>`;
   }
@@ -850,6 +879,17 @@ function rolesHTML(n){
   <div class="card"><b>この村を保存</b><p class="mute">今の配役とルール設定に名前をつけて、「保存した村」からすぐ呼び出せます。</p>${U.mvSaving?`<div class="row" style="margin-top:8px"><input id="mvName" class="inp" maxlength="20" placeholder="村の名前（例：いつもの10人村）" style="flex:1;margin:0"></div><div class="row" style="margin-top:6px"><button class="btn ghost" style="margin:0" data-a="mvNo">やめる</button><button class="btn" style="margin:0" data-a="mvOk">保存する</button></div>${U.mvErr?`<p class="err">${esc(U.mvErr)}</p>`:''}`:`<button class="btn sub" data-a="mvSave" ${tot?'':'disabled'}>この配役を保存</button>`}${U.mvMsg?`<p class="mute" style="color:var(--a)">${esc(U.mvMsg)}</p>`:''}</div>
   <button class="btn big" data-a="start" ${err?'disabled':''}>ゲーム開始</button>`;
 }
+function passBar(){return `<div class="passbar"><button class="btn big" data-a="passClose">見終わったら閉じて、次の人へ渡す</button></div>`}
+function passPanel(st){
+  const ps=(st.players||[]),need=G&&G.need||[],done=G&&G.done||{},ph=st.phase;
+  const msg=ph==='night'?'夜です。スマホを1人ずつ順番に渡して、全員が自分の画面を開いて行動してください。行動がない人も、開いて閉じるだけでOK（誰が役職持ちかバレないように）。':ph==='vote'?'投票です。1人ずつ渡して、自分の画面で投票してください。':ph==='hunter'?'該当する人に渡して、行動してもらってください。':ph==='ann'&&st.d===0?'配役が決まりました。1人ずつ渡して、自分の役職を確認してください。':'自分の役職・メモ・チャットを見たい人は、名前をタップして画面を開けます。';
+  const pid=u=>{const g=G&&G.ps.find(x=>x.uid===u);return g?g.id:null};
+  return `<div class="card"><b>📱 スマホを回す</b><p class="mute">${msg}</p><div class="plist passlist">${ps.map(p=>{const id=pid(p.u),nd=id!=null&&need.includes(id)&&['night','vote','hunter'].includes(ph),dn=nd&&done[id];
+    return `<button class="pp${nd&&!dn?' todo':''}${dn?' done':''}${p.alive===false?' dead':''}" data-a="passOpen" data-v="${esc(p.u)}">${av(p.u,p.name)}<span>${esc(p.name)}</span>${nd?`<i>${dn?'済':'未'}</i>`:''}</button>`}).join('')}</div></div>
+  ${U.passAsk?`<div class="ov" style="display:grid;place-items:center;z-index:60"><div class="card" style="max-width:340px;text-align:center"><div style="display:grid;place-items:center;margin-bottom:8px">${av(U.passAsk,'',1)}</div><h2 style="margin:4px 0">${esc((ps.find(p=>p.u===U.passAsk)||{}).name||'')}さんに渡してください</h2><p class="mute">ほかの人は画面を見ないでください。</p><button class="btn big" data-a="passGo">私です。開く</button><button class="btn ghost" data-a="passNo">やめる</button></div></div>`:''}`;
+}
+function switchView(u){S.uid=u;U.sel=[];U.opt=null;U.edit=false;U.ak=null;U.forceAsk=false;U.ovTab='story';if(S.privSub)S.privSub();S.priv=null;Object.keys(S.chatUnsub).forEach(c=>{S.chatUnsub[c]();delete S.chatUnsub[c]});S.chats={};U.chat=false;U.menu=false;U.memo=false;U.passAsk=null;
+  S.privSub=Net.on(rp('priv/'+u),v=>{S.priv=v;syncChats();render()});render();scrollTo(0,0)}
 function reclaimHTML(st){
   if(amHost())return '';
   if(U.reqSent)return `<div class="card"><b>席に戻るリクエストを送りました</b><p class="mute">「${esc(U.reqSent)}」の席に戻れるよう、ホストに許可をお願いしています。ホストの画面で「許可」が押されると、自動でゲームに戻ります。</p><button class="btn ghost" data-a="reqCancel">取り消す</button></div>`;
@@ -865,14 +905,15 @@ function gameHTML(st){
   const label={night:`${st.night}日目の夜`,day:`${st.d}日目の昼`,vote:`${st.d}日目の投票`,hunter:'ハンター',over:'決着',ann:st.d===0?'配役':st.ann&&/夜/.test(st.ann.title)?st.ann.title:`${st.d}日目`}[st.phase]||'';
   const unread=me?(me.chans||[]).reduce((a,c)=>a+Math.max(0,(S.chats[c]||[]).length-(U.seen[S.code+c]||0)),0):0;
   let h=`<div class="top"><span class="tag">${esc(label)}</span><div class="row">${me&&(me.chans||[]).length?`<button class="mini" data-a="chat">チャット${unread?`<span class="badge">${unread}</span>`:''}</button>`:''}<button class="mini" data-a="memo">メモ</button><button class="mini" data-a="menu">メニュー</button></div></div>`;
-  if(st.phase==='over')return h+overHTML(st.over);
+  if(st.phase==='over')return h+overHTML(st.over)+(S.pass&&S.uid!=='host'?passBar():'');
+  if(!me&&S.pass)return h+passPanel(st)+phaseHTML(st,null)+hostBar(st);
   if(!me)return h+reclaimHTML(st)+phaseHTML(st,null)+hostBar(st);
   U.reqSent=null;
   const r=R[me.role];
   h+=`<details class="card" ${U.showRole||st.phase==='ann'&&st.d===0&&U.showRole!==false?'open':''}><summary data-a="roleTg">${gl(me.role)}&nbsp; あなたの役職（タップで開閉）</summary><div class="rolecard"><div class="tcs" data-a="revShow" role="button" aria-label="カードを大きく見る">${cardSVG(me.role)}</div><div class="disp">${r.n}</div><div class="c-${r.f}" style="font-weight:700">${esc(me.team)}</div><p class="mute" style="text-align:left">${r.d}</p>${(me.knows||[]).map(l=>`<p style="text-align:left;font-weight:700">${esc(l)}</p>`).join('')}</div></details>`;
   if(!me.alive)h+=`<div class="msg">あなたは死亡しました。霊界チャットで観戦できます。生きている人に情報を伝えないでください。</div>`;
   if(me.msgs&&me.msgs.length)h+=`<div class="card"><b>あなたへのお知らせ</b>${me.msgs.slice(0,6).map(m=>`<div class="msg">${esc(m)}</div>`).join('')}${me.msgs.length>6?`<details><summary class="mute">過去のお知らせ</summary>${me.msgs.slice(6).map(m=>`<div class="msg">${esc(m)}</div>`).join('')}</details>`:''}</div>`;
-  return h+phaseHTML(st,me)+hostBar(st);
+  return h+phaseHTML(st,me)+(S.pass?passBar():hostBar(st));
 }
 function phaseHTML(st,me){
   const sp=me&&me.spec;
@@ -1095,9 +1136,14 @@ function avStyles(){const css=Object.entries(S.players||{}).filter(([u,p])=>p&&o
   if(css!==AVCSS){AVCSS=css;let el=document.getElementById('avcss');if(!el){el=document.createElement('style');el.id='avcss';document.head.appendChild(el)}el.textContent=css}}
 function av(u,name,big){const p=u&&S.players&&S.players[u],im=p&&p.img;const c=['#6fa8e8','#e3584c','#bb8de8','#7cc79a','#f0a83a','#e88fb4'][[...String(name||'?')].reduce((a,ch)=>a+ch.charCodeAt(0),0)%6];
   return okImg(im)?`<span class="av ph ${avKey(u)}${big?' L':''}"></span>`:`<span class="av df${big?' L':''}" style="background-image:url(av/${avIdx(u,name)}.jpg)"></span>`}
-function avIdx(u,name){const ps=S.players||{};const ord=Object.keys(ps).filter(k=>ps[k]).sort();const i=ord.indexOf(u);
-  return 1+(i>=0?i:[...String(u||name||'?')].reduce((a,ch)=>a+ch.charCodeAt(0),0))%15}
-const pdata=()=>{const o={name:U.name,t:Date.now()};if(okImg(U.img))o.img=U.img;return o};
+const AVN=15;
+function avIdx(u,name){const ps=S.players||{};const me=ps[u];if(me&&me.av>=1&&me.av<=AVN)return me.av;
+  const taken=new Set(Object.values(ps).filter(x=>x&&x.av>=1&&x.av<=AVN&&!okImg(x.img)).map(x=>x.av)),free=[];for(let i=1;i<=AVN;i++)if(!taken.has(i))free.push(i);
+  const ord=Object.keys(ps).filter(k=>ps[k]&&!(ps[k].av>=1&&ps[k].av<=AVN)).sort(),i=ord.indexOf(u);
+  if(!free.length)free.push(...Array.from({length:AVN},(_,k)=>k+1));
+  return free[(i>=0?i:[...String(u||name||'?')].reduce((a,ch)=>a+ch.charCodeAt(0),0))%free.length]}
+async function setAv(i){U.av=i;LS.set('jo_av',i);U.img=null;LS.set('jo_img',null);if(S.code&&S.players&&S.players[S.uid]){await Net.set(rp('players/'+S.uid+'/img'),null);await Net.set(rp('players/'+S.uid+'/av'),i||null)}render()}
+const pdata=()=>{const o={name:U.name,t:Date.now()};if(okImg(U.img))o.img=U.img;else if(U.av)o.av=U.av;return o};
 function loadImg(file){
   const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{
     const z=128,c=document.createElement('canvas');c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);
@@ -1216,7 +1262,7 @@ function backSVG(){const u=++CID,g='#e2c070';
 function revealCheck(){
   const st=S.st,me=PJ(S.priv&&S.priv.j);
   if(!st||st.phase==='lobby'||!me||U.rev)return;
-  const k='jo_rev_'+S.code+'_'+st.gid;if(LS.get(k,false))return;
+  const k='jo_rev_'+S.code+'_'+st.gid+(S.pass?'_'+S.uid:'');if(LS.get(k,false))return;
   LS.set(k,true);revSpin(me.role,st.comp);
 }
 function revSpin(roleId,comp){
@@ -1313,7 +1359,7 @@ function revFinal(roleId,again,view){
 
 /* ===================== 推理メモ ===================== */
 let MEMO=null,MEMOK=null;
-function memo(){const k='jo_memo_'+S.code+'_'+((S.st&&S.st.gid)||0);if(MEMOK!==k){MEMOK=k;MEMO=Object.assign({p:{},res:[],note:''},LS.get(k,{}))}return MEMO}
+function memo(){const k='jo_memo_'+S.code+'_'+((S.st&&S.st.gid)||0)+(S.pass?'_'+S.uid:'');if(MEMOK!==k){MEMOK=k;MEMO=Object.assign({p:{},res:[],note:''},LS.get(k,{}))}return MEMO}
 function memoSave(){LS.set(MEMOK,MEMO)}
 const MARKS=[['白確','v'],['黒確','w'],['グレー',''],['怪しい','w'],['信用','v']];
 const COMMON=['seer','medium','knight','twin','hunter','villager'];
@@ -1399,6 +1445,8 @@ async function moveSeat(oldU,newU){
 }
 function lobbyPub(){if(!amHost()||G)return;hwrite('pub',{j:J({phase:'lobby',counts:U.counts})})}
 function leave(){
+  if(S.pass){clearSubs();if(S.privSub){S.privSub();S.privSub=null}S.passNet&&S.passNet.reset();S.pass=false;LS.set('jo_pass_on',false);Net=S.onNet||null;S.uid=Net?Net.uid:null;
+    S.code=null;S.pub=null;S.st=null;S.priv=null;G=null;for(const k in HC)delete HC[k];SS.del('jo_room');U.menu=false;U.chat=false;U.quitAsk=false;U.passAsk=null;render();return}
   const code=S.code;
   if(code&&S.st&&S.st.phase==='lobby'&&!amHost())Net.set(rp('players/'+S.uid),null);
   clearSubs();S.code=null;S.pub=null;S.st=null;S.priv=null;G=null;SS.del('jo_room');U.menu=false;U.chat=false;U.quitAsk=false;render();
@@ -1407,6 +1455,7 @@ function leave(){
 /* ===================== 操作 ===================== */
 const ACT={
   async create(){
+    if(!Net||Net.local){U.err=U.offline?'ネットにつながっていません。「1台で遊ぶ」なら電波なしで遊べます':'接続を準備しています。少し待ってからもう一度押してください';return render()}
     U.name=($('#nm').value||'').trim();if(!U.name){U.err='名前を入れてください';return render()}LS.set('jo_name',U.name);
     U.err='';for(let i=0;i<20;i++){const c=String(1000+Math.random()*9000|0);if(await Net.get(`rooms/${c}/host`))continue;
       try{await Net.set(`rooms/${c}/host`,S.uid)}catch(e){continue}
@@ -1414,6 +1463,7 @@ const ACT={
     U.err='部屋を作れませんでした。もう一度お試しください';render();
   },
   async join(){
+    if(!Net||Net.local){U.err=U.offline?'ネットにつながっていません。「1台で遊ぶ」なら電波なしで遊べます':'接続を準備しています。少し待ってからもう一度押してください';return render()}
     U.name=($('#nm').value||'').trim();const c=($('#cd').value||'').trim();
     if(!U.name){U.err='名前を入れてください';return render()}if(!/^\d{4}$/.test(c)){U.err='部屋コードは4桁の数字です';return render()}
     LS.set('jo_name',U.name);
@@ -1425,6 +1475,15 @@ const ACT={
     enterRoom(c);
   },
   kick:v=>Net.set(rp('players/'+v),null),
+  passStart:async()=>{if(Net&&!Net.local)S.onNet=Net;S.passNet=S.passNet||LocalNet();Net=S.passNet;S.pass=true;S.uid='host';LS.set('jo_pass_on',true);
+    if(!(await Net.get('rooms/LOCAL/host')))await Net.set('rooms/LOCAL/host','host');enterRoom('LOCAL')},
+  passAdd:async()=>{const i=$('#pn'),nm=(i&&i.value||'').trim().slice(0,10);if(!nm){U.pErr='名前を入れてください';return render()}
+    const ps=S.players||{};if(Object.values(ps).some(x=>x&&x.name===nm)){U.pErr='同じ名前の人がいます';return render()}if(Object.keys(ps).length>=20){U.pErr='20人までです';return render()}
+    const taken=new Set(Object.values(ps).map(x=>x&&x.av)),free=Array.from({length:15},(_,k)=>k+1).filter(k=>!taken.has(k));
+    U.pErr='';await Net.set(rp('players/p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),{name:nm,t:Date.now(),av:free.length?free[0]:1+Object.keys(ps).length%15});setTimeout(()=>{const x=$('#pn');if(x)x.focus()},50)},
+  passOpen:v=>{U.passAsk=v;render()},passNo:()=>{U.passAsk=null;render()},
+  passGo:()=>{const u=U.passAsk;U.passAsk=null;switchView(u)},
+  passClose:()=>{U.passHide=false;switchView('host')},
   tab:v=>{U.tab=v;U.mvMsg='';U.mvDel=null;render()},
   preset:v=>{const p=PRESETS[+v],n=plist().length;U.counts=Object.assign({},p.r);if(n>p.n)U.counts.villager=(U.counts.villager||0)+n-p.n;saveCfg()},
   cnt:v=>{const[id,d]=v.split(':');U.counts[id]=Math.max(0,(U.counts[id]||0)+ +d);saveCfg()},
@@ -1471,6 +1530,7 @@ const ACT={
     S.takeFrom=old;try{await Net.set(rp('claim/'+S.uid),k);await Net.set(rp('host'),S.uid)}catch(e){S.takeFrom=null;U.hkErr='コードが違います';return render()}
     U.hkErr='';},
   hkOpen:()=>{U.hkOpen=!U.hkOpen},
+  avPick:v=>{const n=$('#nm');if(n){U.name=n.value.trim().slice(0,10);LS.set('jo_name',U.name)}setAv(+v)},
   ovTab:v=>{U.ovTab=v;render()},
   histOpenList:()=>{U.hist=true;U.histView=null;render();scrollTo(0,0)},histClose:()=>{U.hist=false;render()},
   histOpen:v=>{U.histView=+v;U.ovTab='story';render();scrollTo(0,0)},histBack:()=>{U.histView=null;render()},
@@ -1498,9 +1558,12 @@ setInterval(()=>{const e=$('#tm');if(!e)return;const st=S.st;const t=st&&st.time
 
 (async()=>{
   loadArt();render();
+  if('serviceWorker' in navigator&&!MOCK&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+  if(LS.get('jo_pass_on',false)){S.passNet=LocalNet();Net=S.passNet;S.pass=true;S.uid='host';enterRoom('LOCAL')}
   if(!configured())return;
-  try{Net=MOCK?MockNet():await FireNet();S.uid=Net.uid}catch(e){$('#app').innerHTML=`<div class="card err">接続できませんでした：${esc(e.message||e)}<br>Firebaseの設定と、匿名ログインが有効になっているか確認してください。</div>`;return}
-  const saved=SS.get('jo_room',null);
+  let on=null;try{on=MOCK?MockNet():await FireNet()}catch(e){U.offline=true;if(!S.pass)render();return}
+  S.onNet=on;if(S.pass)return;Net=on;S.uid=Net.uid;
+  const saved=SS.get('jo_room',null);if(saved==='LOCAL'){SS.del('jo_room');return render()}
   if(saved){const mine=await Net.get(`rooms/${saved}/players/${S.uid}`);const h=await Net.get(`rooms/${saved}/host`);if(mine||h===S.uid)return enterRoom(saved);SS.del('jo_room')}
   render();
 })();
