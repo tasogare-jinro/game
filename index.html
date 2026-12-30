@@ -224,6 +224,27 @@ body.day .log-v{background:rgba(255,255,255,.45)}
 .avopt.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .avopt.auto{font-size:10px;color:var(--ink);background:var(--panel2);font-family:inherit;line-height:1.1}
 .startbar .btn{margin:4px auto;max-width:528px}.startbar .btn:disabled{font-size:15px}
+.gl.gi{position:relative;overflow:hidden}.gl.gi img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:50%;object-fit:cover;object-position:50% 16%}
+.nban{position:relative;height:clamp(150px,30vh,230px);margin:-4px -4px 12px;border:1px solid var(--gold);border-radius:4px;background-size:cover;background-position:50% 18%;overflow:hidden}
+.nban::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,6,4,0) 35%,rgba(8,6,4,.94))}
+.nbx{position:absolute;left:14px;right:14px;bottom:10px;z-index:1;color:#f6ecd4;text-shadow:0 1px 3px #000}
+.nbr{display:block;font-size:13px;letter-spacing:.18em;color:#e2c070}.nbx b{font-size:19px;line-height:1.4}
+.plk{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.prow{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:6px 8px 6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer}
+.prow .av{width:42px;height:42px;flex:none}.prow .pn{flex:1;min-width:0;word-break:break-all}
+.prow .mates{display:block;font-size:12px;font-weight:600;color:#e3584c;letter-spacing:0}
+.prow .vb{flex:none;min-width:88px;padding:9px 12px;border:1px solid var(--gold);border-radius:4px;color:var(--gold);text-align:center;font-size:15px;letter-spacing:.08em}
+.prow.on{border-color:var(--gold);background:rgba(226,192,112,.16)}.prow.on .vb{background:linear-gradient(180deg,#ecd08c,#b8873b);color:#2a1806;border-color:#f1d996}
+.passbar .btn:disabled{opacity:1;font-size:15px;background:rgba(40,30,20,.95);color:#e2c070;border-color:#8f6b2c;box-shadow:none;text-shadow:none}
+.rbx{display:flex;align-items:center;gap:14px;margin:10px 0;padding:8px;border:1px solid var(--gold);border-radius:6px;background:rgba(0,0,0,.25)}
+.rbx img{width:78px;height:112px;flex:none;object-fit:cover;object-position:50% 20%;border-radius:4px;border:1px solid var(--gold)}
+.rbt{display:flex;flex-direction:column;min-width:0}.rbk{font-size:12px;color:var(--gold);letter-spacing:.1em}.rbw{font-size:15px;font-weight:700}
+.rbig{font-size:40px;font-weight:800;line-height:1.15;letter-spacing:.08em;word-break:break-all}
+.rb-v .rbig,.rbig.rb-v{color:#8cc0ff;text-shadow:0 0 18px rgba(120,180,255,.6)}.rb-w .rbig,.rbig.rb-w{color:#ff6f5e;text-shadow:0 0 18px rgba(255,90,80,.6)}.rb-t .rbig,.rbig.rb-t{color:#cfa2ff;text-shadow:0 0 18px rgba(200,150,255,.6)}
+body.day .rb-v .rbig{color:#1f5fb0;text-shadow:none}body.day .rb-w .rbig{color:#b3261e;text-shadow:none}body.day .rb-t .rbig{color:#6a3aa8;text-shadow:none}
+.rres .rbig{font-size:64px;margin-top:-6px}.rvw{margin:4px 0 0;font-size:18px;font-weight:700}
+.tc.rimg img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;border-radius:10px;border:3px solid #e2c070;display:block}
+.pnx{display:flex;align-items:center;gap:14px;margin:10px 0}.pnx h2{margin:0;font-size:26px}.pnx .av{width:64px;height:64px}
 .passbar{position:sticky;bottom:0;z-index:30;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(16,12,9,0),rgba(16,12,9,.95) 35%)}
 body.day .passbar{background:linear-gradient(180deg,rgba(232,219,190,0),rgba(232,219,190,.95) 35%)}
 .passlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -358,7 +379,7 @@ role('gawker','野次馬','野','t','gawk','自分が投票した人が3回処�
 role('crush','一目惚れ','惚','t','crush','初日の夜に1人を選ぶ。その人が決着時に生きていれば一緒に勝利（自分の生死は問わない）。相手は選ばれたことを知らない。');
 const IDS=Object.keys(R);
 const FN={v:'村人陣営',w:'人狼陣営',t:'第三陣営'};
-const gl=(id,big)=>`<span class="gl f-${R[id].f}${big?' L':''}" aria-hidden="true">${R[id].k}</span>`;
+const gl=(id,big)=>`<span class="gl gi f-${R[id].f}${big?' L':''}" aria-hidden="true">${R[id].k}<img src="cards/${id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span>`;
 const FOXES=['fox','kitsune'];
 const CHAN={wolf:'人狼チャット',twin:'双子チャット',fox:'妖狐チャット',love:'恋人チャット',cult:'教団チャット',dead:'霊界チャット'};
 
@@ -502,7 +523,7 @@ function buildPriv(p){
   return o;
 }
 function serSpec(p){
-  const b=spec(p,G.kind,null),o={k:G.ak,label:b.label||'',info:b.info||'',multi:!!b.multi};
+  const b=spec(p,G.kind,null),o={k:G.ak,label:b.label||'',info:b.info||'',multi:!!b.multi};if(b.mt&&Object.keys(b.mt).length)o.mt=b.mt;
   if(b.opts){o.opts=b.opts.map(x=>({v:x.v,l:x.l,dis:!!x.dis}));o.by={};b.opts.forEach(x=>{const s=spec(p,G.kind,x.v);o.by[x.v]={c:s.cands||[],n:s.picks||0}})}
   else{o.c=b.cands||[];o.n=b.picks||0}
   return o;
@@ -565,7 +586,8 @@ function spec(p,kind,opt){
     const so=Object.entries(N.wv).filter(([b])=>+b!==p.id).map(([b,t])=>`${nm(+b)} → ${t.map(nm).join('、')}`).join('\n');
     if(nk)return dummy('初日の夜は襲撃できません。');
     const k=Math.min(N.attacks,tg.length);
-    return {multi:true,label:`襲撃する人を${k}人選んでください`,info:(N.attacks>1?'子狼の仇討ち！今夜は2人襲撃できます。\n':'')+(so?`仲間の選択：\n${so}\n`:'')+'人狼全員の多数決で決まります（同数はランダム）。決定後も変更できます。',cands:tg,picks:k,
+    const mt={};Object.entries(N.wv).filter(([b])=>+b!==p.id).forEach(([b,t])=>t.forEach(x=>(mt[x]=mt[x]||[]).push(nm(+b))));
+    return {multi:true,mt,label:`襲撃する人を${k}人選んでください`,info:(N.attacks>1?'子狼の仇討ち！今夜は2人襲撃できます。\n':'')+(so?'🐺の印は、仲間の人狼が選んだ相手です。\n':'')+'人狼全員の多数決で決まります（同数はランダム）。決定後も変更できます。',cands:tg,picks:k,
       done:s=>{act();N.wv[p.id]=s;return `襲撃先：${s.map(nm).join('、')}（変更できます）`}};
   }
   const info={apprentice:'占い師が全員死ぬと、次の夜から占い師になります。',dreamer:'夢のお告げは夜明けに届きます。',eavesdrop:'人狼の狙いは夜明けに届きます。',coroner:'死因は夜明けに届きます。'}[p.role];
@@ -831,7 +853,7 @@ function render(){
   const ae=document.activeElement,fid=ae&&ae.id&&$('#app').contains(ae)?ae.id:null,fv=fid?ae.value:null,fs=fid?ae.selectionStart:null;
   $('#app').innerHTML=h;
   if(fid){const n=$('#'+fid);if(n){n.value=fv;n.focus();try{n.setSelectionRange(fs,fs)}catch(e){}}}
-  revealCheck();
+  revealCheck();resultCheck();
   renderOverlay();
 }
 function homeHTML(){
@@ -883,13 +905,21 @@ function rolesHTML(n){
   <div class="card"><b>この村を保存</b><p class="mute">今の配役とルール設定に名前をつけて、「保存した村」からすぐ呼び出せます。</p>${U.mvSaving?`<div class="row" style="margin-top:8px"><input id="mvName" class="inp" maxlength="20" placeholder="村の名前（例：いつもの10人村）" style="flex:1;margin:0"></div><div class="row" style="margin-top:6px"><button class="btn ghost" style="margin:0" data-a="mvNo">やめる</button><button class="btn" style="margin:0" data-a="mvOk">保存する</button></div>${U.mvErr?`<p class="err">${esc(U.mvErr)}</p>`:''}`:`<button class="btn sub" data-a="mvSave" ${tot?'':'disabled'}>この配役を保存</button>`}${U.mvMsg?`<p class="mute" style="color:var(--a)">${esc(U.mvMsg)}</p>`:''}</div>
   <div class="hostbar startbar"><button class="btn big" data-a="start" ${err?'disabled':''}>${err?'配役を人数に合わせてください':'ゲーム開始'}</button></div>`;
 }
-function passBar(){return `<div class="passbar"><button class="btn big" data-a="passClose">見終わったら閉じて、次の人へ渡す</button></div>`}
+function passBar(wait){return `<div class="passbar"><button class="btn big" data-a="passClose" ${wait?'disabled':''}>${wait?'上で選んで決定すると、次の人へ渡せます':'見終わったら閉じて、次の人へ渡す'}</button></div>`}
+const passKey=st=>[st.gid,st.phase,st.d,st.night||0,st.ak||0].join('_');
 function passPanel(st){
   const ps=(st.players||[]),need=G&&G.need||[],done=G&&G.done||{},ph=st.phase;
   const msg=ph==='night'?'夜です。スマホを1人ずつ順番に渡して、全員が自分の画面を開いて行動してください。行動がない人も、開いて閉じるだけでOK（誰が役職持ちかバレないように）。':ph==='vote'?'投票です。1人ずつ渡して、自分の画面で投票してください。':ph==='hunter'?'該当する人に渡して、行動してもらってください。':ph==='ann'&&st.d===0?'配役が決まりました。1人ずつ渡して、自分の役職を確認してください。':'自分の役職・メモ・チャットを見たい人は、名前をタップして画面を開けます。';
   const pid=u=>{const g=G&&G.ps.find(x=>x.uid===u);return g?g.id:null};
-  return `<div class="card"><b>📱 スマホを回す</b><p class="mute">${msg}</p><div class="plist passlist">${ps.map(p=>{const id=pid(p.u),nd=id!=null&&need.includes(id)&&['night','vote','hunter'].includes(ph),dn=nd&&done[id];
-    return `<button class="pp${nd&&!dn?' todo':''}${dn?' done':''}${p.alive===false?' dead':''}" data-a="passOpen" data-v="${esc(p.u)}">${av(p.u,p.name)}<span>${esc(p.name)}</span>${nd?`<i>${dn?'済':'未'}</i>`:''}</button>`}).join('')}</div></div>
+  const rot=['night','vote','hunter'].includes(ph)||(ph==='ann'&&st.d===0),seen=(LS.get('jo_pass_pv',{})[passKey(st)])||{};
+  const pend=p=>{const id=pid(p.u);if(['night','vote','hunter'].includes(ph))return id!=null&&need.includes(id)&&!done[id];if(ph==='ann'&&st.d===0)return p.alive!==false&&!seen[p.u];return false};
+  const left=ps.filter(pend),nx=left[0];
+  const list=`<div class="plist passlist">${ps.map(p=>{const id=pid(p.u),nd=id!=null&&need.includes(id)&&['night','vote','hunter'].includes(ph),dn=nd&&done[id];
+    return `<button class="pp${nd&&!dn?' todo':''}${dn?' done':''}${p.alive===false?' dead':''}" data-a="passOpen" data-v="${esc(p.u)}">${av(p.u,p.name)}<span>${esc(p.name)}</span>${nd?`<i>${dn?'済':'未'}</i>`:''}</button>`}).join('')}</div>`;
+  const top=!rot?`<div class="card"><b>📱 スマホを回す</b><p class="mute">${msg}</p>${list}</div>`:
+    nx?`<div class="card pnext"><p class="mute">${msg}</p><div class="pnx">${av(nx.u,nx.name,1)}<div><span class="mute">次の人</span><h2>${esc(nx.name)}さん</h2></div></div><p class="mute">${esc(nx.name)}さんにスマホを渡してください。ほかの人は画面を見ないでください。</p><button class="btn big" data-a="passGo" data-v="${esc(nx.u)}">${esc(nx.name)}です。開く</button><p class="mute" style="text-align:center">残り ${left.length}人</p></div><details class="card"><summary class="mute">順番を変える・ほかの人の画面を開く</summary>${list}</details>`
+    :`<div class="card pnext"><b>全員終わりました</b><p class="mute">下のボタンで次へ進めてください。</p><details><summary class="mute">ほかの人の画面を開く</summary>${list}</details></div>`;
+  return top+`
   ${U.passAsk?`<div class="ov" style="display:grid;place-items:center;z-index:60"><div class="card" style="max-width:340px;text-align:center"><div style="display:grid;place-items:center;margin-bottom:8px">${av(U.passAsk,'',1)}</div><h2 style="margin:4px 0">${esc((ps.find(p=>p.u===U.passAsk)||{}).name||'')}さんに渡してください</h2><p class="mute">ほかの人は画面を見ないでください。</p><button class="btn big" data-a="passGo">私です。開く</button><button class="btn ghost" data-a="passNo">やめる</button></div></div>`:''}`;
 }
 function switchView(u){S.uid=u;U.sel=[];U.opt=null;U.edit=false;U.ak=null;U.forceAsk=false;U.ovTab='story';if(S.privSub)S.privSub();S.priv=null;Object.keys(S.chatUnsub).forEach(c=>{S.chatUnsub[c]();delete S.chatUnsub[c]});S.chats={};U.chat=false;U.menu=false;U.memo=false;U.passAsk=null;
@@ -916,8 +946,9 @@ function gameHTML(st){
   const r=R[me.role];
   h+=`<details class="card" ${U.showRole||st.phase==='ann'&&st.d===0&&U.showRole!==false?'open':''}><summary data-a="roleTg">${gl(me.role)}&nbsp; あなたの役職（タップで開閉）</summary><div class="rolecard"><div class="tcs" data-a="revShow" role="button" aria-label="カードを大きく見る">${cardSVG(me.role)}</div><div class="disp">${r.n}</div><div class="c-${r.f}" style="font-weight:700">${esc(me.team)}</div><p class="mute" style="text-align:left">${r.d}</p>${(me.knows||[]).map(l=>`<p style="text-align:left;font-weight:700">${esc(l)}</p>`).join('')}</div></details>`;
   if(!me.alive)h+=`<div class="msg">あなたは死亡しました。${S.pass?'':'霊界チャットで観戦できます。'}生きている人に情報を伝えないでください。</div>`;
-  if(me.msgs&&me.msgs.length)h+=`<div class="card"><b>あなたへのお知らせ</b>${me.msgs.slice(0,6).map(m=>`<div class="msg">${esc(m)}</div>`).join('')}${me.msgs.length>6?`<details><summary class="mute">過去のお知らせ</summary>${me.msgs.slice(6).map(m=>`<div class="msg">${esc(m)}</div>`).join('')}</details>`:''}</div>`;
-  return h+phaseHTML(st,me)+(S.pass?passBar():hostBar(st));
+  if(me.msgs&&me.msgs.length)h+=`<div class="card"><b>あなたへのお知らせ</b>${me.msgs.slice(0,6).map(msgHTML).join('')}${me.msgs.length>6?`<details><summary class="mute">過去のお知らせ</summary>${me.msgs.slice(6).map(msgHTML).join('')}</details>`:''}</div>`;
+  const wait=S.pass&&me.spec&&me.spec.k===st.ak&&!me.done&&['night','vote','hunter'].includes(st.phase);
+  return h+phaseHTML(st,me)+(S.pass?passBar(wait):hostBar(st));
 }
 function phaseHTML(st,me){
   const sp=me&&me.spec;
@@ -939,14 +970,22 @@ function phaseHTML(st,me){
 }
 function linesHTML(ls){return (ls||[]).map(l=>l.card?`<div class="card" style="font-size:15px">${l.card.map(esc).join('<br>')}</div>`:l.big!=null?`<div class="big">${esc(l.big)}${l.sub?` <span class="mute">（${esc(R[l.sub]?R[l.sub].n:l.sub)}）</span>`:''}</div>`:`<div class="line">${esc(l.t)}</div>`).join('')}
 function playersHTML(st){const meS=PJ(S.priv&&S.priv.j);return `<div class="card"><b>生存 ${st.players.filter(p=>p.alive).length}人</b><div class="plist" style="margin-top:8px">${st.players.map(p=>`<span class="${p.alive?'':'dead'}${meS&&meS.s===p.s?' me':''}">${av(p.u,p.name)}${esc(p.name)}${!p.alive&&p.role?'・'+R[p.role].n:''}</span>`).join('')}</div></div>`}
+function verbOf(sp){const L=sp.label||'',o=U.opt;
+  if(o==='heal')return ['回復','に回復薬を使う'];if(o==='poison')return ['毒','に毒を盛る'];if(o==='douse')return ['油をまく','に油をまく'];
+  const M=[[/占う/,'占う','を占う'],[/護衛|守る/,'守る','を守る'],[/襲撃/,'襲う','を襲う'],[/恋人/,'恋人に','を恋人にする'],[/比べる/,'比べる','を比べる'],[/見張る/,'見張る','を見張る'],[/殺す/,'殺す','を殺す'],[/勧誘/,'勧誘','を勧誘する'],[/弁護/,'弁護','を弁護する'],[/口を封じる/,'封じる','の口を封じる'],[/上乗せ/,'扇動','に票を上乗せする'],[/幻/,'幻','に幻をかける'],[/身代わり/,'かばう','の身代わりになる'],[/一目惚れ/,'惚れる','に一目惚れする'],[/ものまね/,'まねる','をまねる'],[/投票/,'投票','に投票する'],[/道連れ/,'道連れ','を道連れにする'],[/怪しい/,'疑う','を疑う']];
+  for(const[r,a,b]of M)if(r.test(L))return [a,b];return ['選ぶ','を選ぶ']}
 function actionHTML(sp,me){
   if(U.k!==sp.k){U.k=sp.k;U.sel=[];U.opt=null;U.edit=false}
   if(me.done&&!(sp.multi&&U.edit))return `<div class="card"><div class="res">${esc(me.res||'記録しました')}</div>${sp.multi?'<button class="btn sub" data-a="edit">選び直す</button>':''}</div>`;
   const cfg=sp.opts?(U.opt!=null?sp.by[U.opt]:{c:[],n:0}):{c:sp.c,n:sp.n};
   const opts=sp.opts?`<div class="opts">${sp.opts.map(o=>`<button class="pk${U.opt===o.v?' on':''}" data-a="opt" data-v="${esc(o.v)}" ${o.dis?'disabled':''}>${esc(o.l)}</button>`).join('')}</div>`:'';
-  const cands=cfg.n?`<div class="grid">${cfg.c.map(s=>`<button class="pk${U.sel.includes(s)?' on':''}" data-a="sel" data-v="${s}">${av(puid(s),pname(s))}<span>${esc(pname(s))}</span></button>`).join('')}</div>`:'';
+  const [vb,vp]=verbOf(sp),mt=sp.mt||{};
+  const cands=cfg.n?`<div class="plk">${cfg.c.map(s=>{const on=U.sel.includes(s),m=mt[s];return `<button class="prow${on?' on':''}" data-a="sel" data-v="${s}">${av(puid(s),pname(s))}<span class="pn">${esc(pname(s))}${m?`<small class="mates">🐺 ${m.map(esc).join('・')}</small>`:''}</span><span class="vb">${on?'✓ ':''}${vb}</span></button>`}).join('')}</div>`:'';
   const ready=(!sp.opts||U.opt!=null)&&U.sel.length===cfg.n;
-  return `<div class="card"><b>${esc(sp.label)}</b>${sp.info?`<p class="mute" style="white-space:pre-line">${esc(sp.info)}</p>`:''}${opts}${cands}<button class="btn big" data-a="submit" ${ready?'':'disabled'}>${cfg.n||sp.opts?'決定':'確認した'}</button></div>`;
+  const bl=cfg.n?(ready?U.sel.map(x=>pname(x)).join('と')+vp:(cfg.n>1?`あと${cfg.n-U.sel.length}人選んでください`:'相手をタップして選んでください')):sp.opts?'決定':'確認した';
+  const ph=S.st&&S.st.phase,ban=(ph==='night'||ph==='hunter')&&me&&R[me.role]?`<div class="nban" style="background-image:url('cards/${me.role}.jpg')"><div class="nbx"><span class="nbr">${esc(R[me.role].n)}${ph==='night'?'の夜':''}</span><b>${esc(sp.label)}</b></div></div>`:`<b>${esc(sp.label)}</b>`;
+  const infoH=sp.info?(sp.info.split('\n').some(resOf)?sp.info.split('\n').map(msgHTML).join(''):`<p class="mute" style="white-space:pre-line">${esc(sp.info)}</p>`):'';
+  return `<div class="card">${ban}${infoH}${opts}${cands}<button class="btn big" data-a="submit" ${ready?'':'disabled'}>${esc(bl)}</button></div>`;
 }
 /* ===================== 記録と物語 ===================== */
 function seeded(seed){let x=(Number(seed)||1)%2147483647;if(x<=0)x+=2147483646;return()=>(x=x*16807%2147483647)/2147483647}
@@ -1263,6 +1302,24 @@ function backSVG(){const u=++CID,g='#e2c070';
   <text x="150" y="380" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="${g}" letter-spacing="5">TWILIGHT</text></svg>`}
 
 /* --- 配役の演出 --- */
+/* --- 占い・霊媒などの結果を大きく見せる --- */
+function resOf(m){const t=String(m).replace(/^【[^】]*】/,''),st=(String(m).match(/^【([^】]*)】/)||[])[1]||'';let x;
+  if(x=t.match(/^占い結果：(.+) は「(.+)」$/))return {who:x[1],word:x[2],k:'占い結果',st};
+  if(x=t.match(/^昨日処刑された (.+) は「(.+)」でした。$/))return {who:x[1],word:x[2],k:'霊媒結果',st};
+  if(x=t.match(/^襲撃した (.+) の役職は「(.+)」でした。$/))return {who:x[1],word:x[2],k:'襲撃した相手の役職',st};
+  if(x=t.match(/^夢のお告げ：(.+) は「(.+)」$/))return {who:x[1],word:x[2],k:'夢のお告げ',st};
+  return null}
+function resArt(word){if(word==='人狼')return {src:'cards/wolf.jpg',f:'w'};if(word==='人間')return {src:'cards/human.jpg',f:'v'};const id=IDS.find(i=>R[i].n===word);return id?{src:`cards/${id}.jpg`,f:R[id].f}:{src:'cards/villager.jpg',f:'v'}}
+const resImg=a=>`<img src="${a.src}" alt="" onerror="this.onerror=null;this.src='cards/villager.jpg'">`;
+function resBox(r){const a=resArt(r.word);return `<div class="rbx rb-${a.f}">${resImg(a)}<div class="rbt"><span class="rbk">${r.st?esc(r.st)+'・':''}${esc(r.k)}</span><span class="rbw">${esc(r.who)} は</span><b class="rbig">${esc(r.word)}</b></div></div>`}
+function msgHTML(m){const r=resOf(m);return r?resBox(r):`<div class="msg">${esc(m)}</div>`}
+function resultCheck(){
+  const st=S.st,me=PJ(S.priv&&S.priv.j);if(!st||!me||U.rev||$('#rev').innerHTML)return;
+  const k='jo_rs_'+S.code+'_'+st.gid+(S.pass?'_'+S.uid:''),seen=LS.get(k,[]);
+  const m=(me.msgs||[]).find(x=>resOf(x)&&!seen.includes(x));if(!m)return;
+  seen.push(m);LS.set(k,seen.slice(-40));const r=resOf(m),a=resArt(r.word);
+  $('#rev').innerHTML=`<div class="rv rres" data-a="revClose"><p class="rvt">${esc(r.k)}</p><div class="tc final f-${a.f}g rimg">${resImg(a)}</div><p class="rvw">${esc(r.who)} は</p><div class="rbig rb-${a.f}">${esc(r.word)}</div><button class="btn big" data-a="revClose" style="max-width:320px">閉じる</button></div>`;
+}
 function revealCheck(){
   const st=S.st,me=PJ(S.priv&&S.priv.j);
   if(!st||st.phase==='lobby'||!me||U.rev)return;
@@ -1489,7 +1546,7 @@ const ACT={
     const taken=new Set(Object.values(ps).map(x=>x&&x.av)),free=Array.from({length:15},(_,k)=>k+1).filter(k=>!taken.has(k));
     U.pErr='';await Net.set(rp('players/p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),{name:nm,t:Date.now(),av:free.length?free[0]:1+Object.keys(ps).length%15});setTimeout(()=>{const x=$('#pn');if(x)x.focus()},50)},
   passOpen:v=>{U.passAsk=v;render()},passNo:()=>{U.passAsk=null;render()},
-  passGo:()=>{const u=U.passAsk;U.passAsk=null;switchView(u)},
+  passGo:v=>{const u=v||U.passAsk;U.passAsk=null;if(!u)return;const st=S.st;if(st){const a=LS.get('jo_pass_pv',{}),k=passKey(st);a[k]=Object.assign(a[k]||{},{[u]:1});const ks=Object.keys(a);if(ks.length>30)delete a[ks[0]];LS.set('jo_pass_pv',a)}switchView(u)},
   passClose:()=>{U.passHide=false;switchView('host')},
   tab:v=>{U.tab=v;U.mvMsg='';U.mvDel=null;render()},
   preset:v=>{const p=PRESETS[+v],n=plist().length;U.counts=Object.assign({},p.r);if(n>p.n)U.counts.villager=(U.counts.villager||0)+n-p.n;saveCfg()},
