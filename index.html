@@ -645,7 +645,7 @@ function resolveNight(){
     alive().filter(x=>x.role==='wisewolf').forEach(w=>tell(w,`襲撃した ${t.name} の役職は「${R[t.role].n}」でした。`));
     if(t.role==='fox'||t.role==='killer'){log(`${t.name}は人狼の襲撃を受けたが死ななかった`);return}
     if(t.role==='elder'&&!t.elderHit){t.elderHit=true;log(`長老${t.name}が襲撃を耐えた`);return}
-    if(t.role==='cursed'){t.role='wolf';t.team='wolf';tell(t,'人狼に噛まれ、あなたは人狼になりました。人狼チャットに参加できます。');alive().filter(x=>isPack(x)&&x.id!==t.id).forEach(w=>tell(w,`${t.name} が新たな人狼の仲間になりました。`));log(`${t.name}が人狼になった`);return}
+    if(t.role==='cursed'){t.role='wolf';t.team='wolf';tell(t,'人狼に噛まれ、あなたは人狼になりました。'+(S.pass?'':'人狼チャットに参加できます。'));alive().filter(x=>isPack(x)&&x.id!==t.id).forEach(w=>tell(w,`${t.name} が新たな人狼の仲間になりました。`));log(`${t.name}が人狼になった`);return}
     kill(t,'襲撃')});
   if(!(G.cfg.noFirstKill&&N.no===1)){
     N.kills.forEach(id=>{const t=P(id);if(prot.has(id))log(`殺人鬼の凶行（${t.name}）は防がれた`);else kill(t,'殺人鬼')});
@@ -659,7 +659,7 @@ function resolveNight(){
     tell(s,`占い結果：${t.name} は「${r}」`);EV({t:'div',by,tgt:id,r,role:s.role});log(`${R[s.role].n}${s.name}が${t.name}を占った（${r}）`);
     if(s.role!=='pseer'&&s.role!=='kitsune'){if(FOXES.includes(t.role))kill(t,'呪殺');if(t.role==='cursewolf')kill(s,'呪い返し')}});
   N.det.forEach(([by,a,b])=>{const same=teamOf(P(a))===teamOf(P(b));tell(P(by),`調査結果：${nm(a)} と ${nm(b)} は「${same?'同じ陣営':'違う陣営'}」`);log(`探偵：${nm(a)}と${nm(b)}は${same?'同じ':'違う'}陣営`)});
-  N.convert.forEach(id=>{const t=P(id);if(t.alive&&canConvert(t)){t.cult=true;tell(t,'あなたは教祖に勧誘され、信者になりました。勝利条件は「生存者全員が信者になること」に変わり、教団チャットが使えます。')}});
+  N.convert.forEach(id=>{const t=P(id);if(t.alive&&canConvert(t)){t.cult=true;tell(t,'あなたは教祖に勧誘され、信者になりました。勝利条件は「生存者全員が信者になること」に変わり'+(S.pass?'ました。':'、教団チャットが使えます。'))}});
   N.watch.forEach(([w,t])=>tell(P(w),`見張った ${nm(t)} は${N.acted[t]?'能力を使って動いていました':'動きませんでした'}。`));
   settle();
   alive().filter(x=>x.role==='coroner').forEach(x=>tell(x,G.dead.length?`検死結果：${G.dead.map(i=>`${nm(i)}＝${P(i).cause}`).join('、')}`:'昨夜の死者はいません。'));
@@ -906,14 +906,14 @@ function gameHTML(st){
   const me=PJ(S.priv&&S.priv.j),host=amHost();
   const label={night:`${st.night}日目の夜`,day:`${st.d}日目の昼`,vote:`${st.d}日目の投票`,hunter:'ハンター',over:'決着',ann:st.d===0?'配役':st.ann&&/夜/.test(st.ann.title)?st.ann.title:`${st.d}日目`}[st.phase]||'';
   const unread=me?(me.chans||[]).reduce((a,c)=>a+Math.max(0,(S.chats[c]||[]).length-(U.seen[S.code+c]||0)),0):0;
-  let h=`<div class="top"><span class="tag">${esc(label)}</span><div class="row">${me&&(me.chans||[]).length?`<button class="mini" data-a="chat">チャット${unread?`<span class="badge">${unread}</span>`:''}</button>`:''}<button class="mini" data-a="memo">メモ</button><button class="mini" data-a="menu">メニュー</button></div></div>`;
+  let h=`<div class="top"><span class="tag">${esc(label)}</span><div class="row">${me&&!S.pass&&(me.chans||[]).length?`<button class="mini" data-a="chat">チャット${unread?`<span class="badge">${unread}</span>`:''}</button>`:''}<button class="mini" data-a="memo">メモ</button><button class="mini" data-a="menu">メニュー</button></div></div>`;
   if(st.phase==='over')return h+overHTML(st.over)+(S.pass&&S.uid!=='host'?passBar():'');
   if(!me&&S.pass)return h+passPanel(st)+phaseHTML(st,null)+hostBar(st);
   if(!me)return h+reclaimHTML(st)+phaseHTML(st,null)+hostBar(st);
   U.reqSent=null;
   const r=R[me.role];
   h+=`<details class="card" ${U.showRole||st.phase==='ann'&&st.d===0&&U.showRole!==false?'open':''}><summary data-a="roleTg">${gl(me.role)}&nbsp; あなたの役職（タップで開閉）</summary><div class="rolecard"><div class="tcs" data-a="revShow" role="button" aria-label="カードを大きく見る">${cardSVG(me.role)}</div><div class="disp">${r.n}</div><div class="c-${r.f}" style="font-weight:700">${esc(me.team)}</div><p class="mute" style="text-align:left">${r.d}</p>${(me.knows||[]).map(l=>`<p style="text-align:left;font-weight:700">${esc(l)}</p>`).join('')}</div></details>`;
-  if(!me.alive)h+=`<div class="msg">あなたは死亡しました。霊界チャットで観戦できます。生きている人に情報を伝えないでください。</div>`;
+  if(!me.alive)h+=`<div class="msg">あなたは死亡しました。${S.pass?'':'霊界チャットで観戦できます。'}生きている人に情報を伝えないでください。</div>`;
   if(me.msgs&&me.msgs.length)h+=`<div class="card"><b>あなたへのお知らせ</b>${me.msgs.slice(0,6).map(m=>`<div class="msg">${esc(m)}</div>`).join('')}${me.msgs.length>6?`<details><summary class="mute">過去のお知らせ</summary>${me.msgs.slice(6).map(m=>`<div class="msg">${esc(m)}</div>`).join('')}</details>`:''}</div>`;
   return h+phaseHTML(st,me)+(S.pass?passBar():hostBar(st));
 }
@@ -1345,7 +1345,7 @@ function roleFacts(id){
   if(id==='cursed')div+='（人狼になった後は「人狼」）';
   const med=pk?'人狼':'人間';
   const ch=(pk&&id!=='lone')||id==='whisper'?'人狼チャット':id==='twin'?'双子チャット':(id==='fox'||id==='kitsune')?'妖狐チャット':id==='cult'?'教団チャット（勧誘した信者も参加）':'なし';
-  return [['陣営',FN[r.f]],['できること',r.d],['立ち回り',TIPS[id]||''],['占い結果',div+'　（賢者には「'+r.n+'」と出る）'],['霊媒結果',med],['秘密チャット',ch+(id==='cupid'?'':'　※恋人に選ばれると恋人チャット、死亡後は霊界チャットに入れます')]];
+  return [['陣営',FN[r.f]],['できること',r.d],['立ち回り',TIPS[id]||''],['占い結果',div+'　（賢者には「'+r.n+'」と出る）'],['霊媒結果',med],['秘密チャット',S.pass?'なし（1台で遊ぶモードではチャットを使いません）':ch+(id==='cupid'?'':'　※恋人に選ばれると恋人チャット、死亡後は霊界チャットに入れます')]];
 }
 const YOMI={"villager": "むらびと", "seer": "うらないし", "sage": "けんじゃ", "apprentice": "みならいうらないし", "pseer": "ぽんこつうらないし", "medium": "れいばいし", "knight": "きし", "doctor": "いしゃ", "twin": "ふたご", "nekomata": "ねこまた", "baker": "ぱんや", "witch": "まじょ", "elder": "ちょうろう", "prince": "おうじ", "mayor": "ちょうちょう", "detective": "たんてい", "watcher": "みはり", "cursed": "のろわれしもの", "redhood": "あかずきん", "lawyer": "べんごし", "dreamer": "ゆめみびと", "eavesdrop": "ききみみ", "coroner": "けんしかん", "silencer": "くちふうじ", "judge": "さいばんかん", "wolf": "じんろう", "bigwolf": "おおおおかみ", "cub": "こおおかみ", "cursewolf": "じゅろう", "wisewolf": "けんろう", "madman": "きょうじん", "fanatic": "きょうしんしゃ", "whisper": "ささやききょうじん", "agitator": "せんどうしゃ", "illusion": "げんじゅつし", "powerful": "けんりょくしゃ", "blackcat": "くろねこ", "fox": "ようこ", "kitsune": "こぎつね", "immoral": "はいとくしゃ", "jester": "てるてる", "killer": "さつじんき", "arson": "ほうかま", "cult": "きょうそ", "lone": "いっぴきおおかみ", "bat": "こうもり", "gambler": "とばくし", "bounty": "しょうきんかせぎ", "amanojaku": "あまのじゃく", "scapegoat": "みがわり", "mimic": "ものまねし", "heir": "いさんそうぞくにん", "swindler": "さぎし", "gawker": "やじうま", "crush": "ひとめぼれ"};
 function roleDetail(id,label){
