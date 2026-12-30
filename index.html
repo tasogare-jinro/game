@@ -114,6 +114,7 @@ details summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;alig
 .rvd{max-width:320px;font-size:14px;color:#cfc7dd;text-align:center;margin:0}
 .tc{width:min(64vw,280px,calc((100vh - 260px)*.6));aspect-ratio:3/5;filter:drop-shadow(0 14px 30px rgba(0,0,0,.7))}
 .tc svg{width:100%;height:100%;display:block}
+.tc .stk{position:relative;width:100%;height:100%}.tc .cf{position:absolute;inset:0;visibility:hidden}.tc .cf.on{visibility:visible}
 .tc.final{animation:flip .8s cubic-bezier(.2,.8,.2,1)}
 .tc.final.f-vg{filter:drop-shadow(0 0 26px rgba(120,180,255,.75))}.tc.final.f-wg{filter:drop-shadow(0 0 26px rgba(255,90,80,.8))}.tc.final.f-tg{filter:drop-shadow(0 0 26px rgba(200,150,255,.8))}
 @keyframes flip{0%{transform:perspective(900px) rotateY(90deg) scale(.85)}60%{transform:perspective(900px) rotateY(-8deg) scale(1.04)}100%{transform:perspective(900px) rotateY(0) scale(1)}}
@@ -222,6 +223,7 @@ body.day .log-v{background:rgba(255,255,255,.45)}
 .avopt{aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:#2a1e14 center 35%/cover no-repeat;padding:0;cursor:pointer}
 .avopt.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .avopt.auto{font-size:10px;color:var(--ink);background:var(--panel2);font-family:inherit;line-height:1.1}
+.startbar .btn{margin:4px auto;max-width:528px}.startbar .btn:disabled{font-size:15px}
 .passbar{position:sticky;bottom:0;z-index:30;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(16,12,9,0),rgba(16,12,9,.95) 35%)}
 body.day .passbar{background:linear-gradient(180deg,rgba(232,219,190,0),rgba(232,219,190,.95) 35%)}
 .passlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -879,7 +881,7 @@ function rolesHTML(n){
   <div class="card"><b>ルール設定</b>${tog('noFirstKill','初日の夜は襲撃なし','人狼・殺人鬼・毒・放火は2日目の夜から')}${tog('showVotes','誰が誰に投票したか公開','')}${tog('reveal','死亡時に役職を公開','')}${tog('showComp','配役を全員に公開','')}${tog('randLovers','恋人をランダムで1組つくる','役職とは別に、開始時にランダムな2人を恋人にする')}
   <div class="tog"><div><b>議論時間</b><div class="mute">${fmt(U.cfg.talk)}</div></div><div class="ctr"><button data-a="talk" data-v="-30" aria-label="短く">−</button><button data-a="talk" data-v="30" aria-label="長く">＋</button></div></div></div>
   <div class="card"><b>この村を保存</b><p class="mute">今の配役とルール設定に名前をつけて、「保存した村」からすぐ呼び出せます。</p>${U.mvSaving?`<div class="row" style="margin-top:8px"><input id="mvName" class="inp" maxlength="20" placeholder="村の名前（例：いつもの10人村）" style="flex:1;margin:0"></div><div class="row" style="margin-top:6px"><button class="btn ghost" style="margin:0" data-a="mvNo">やめる</button><button class="btn" style="margin:0" data-a="mvOk">保存する</button></div>${U.mvErr?`<p class="err">${esc(U.mvErr)}</p>`:''}`:`<button class="btn sub" data-a="mvSave" ${tot?'':'disabled'}>この配役を保存</button>`}${U.mvMsg?`<p class="mute" style="color:var(--a)">${esc(U.mvMsg)}</p>`:''}</div>
-  <button class="btn big" data-a="start" ${err?'disabled':''}>ゲーム開始</button>`;
+  <div class="hostbar startbar"><button class="btn big" data-a="start" ${err?'disabled':''}>${err?'配役を人数に合わせてください':'ゲーム開始'}</button></div>`;
 }
 function passBar(){return `<div class="passbar"><button class="btn big" data-a="passClose">見終わったら閉じて、次の人へ渡す</button></div>`}
 function passPanel(st){
@@ -1258,7 +1260,7 @@ function backSVG(){const u=++CID,g='#e2c070';
   return `<svg viewBox="0 0 300 500" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="bp${u}" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M15 3l3 12-3 12-3-12z" fill="${g}" opacity=".25"/></pattern></defs>
   <rect x="3" y="3" width="294" height="494" rx="18" fill="#1a1430" stroke="${g}" stroke-width="4"/><rect x="15" y="15" width="270" height="470" rx="10" fill="url(#bp${u})" stroke="${g}" stroke-width="1.4"/>
   <circle cx="150" cy="250" r="78" fill="#1a1430" stroke="${g}" stroke-width="3"/><circle cx="150" cy="250" r="46" fill="${g}"/><circle cx="168" cy="238" r="42" fill="#1a1430"/>
-  <text x="150" y="380" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="${g}" letter-spacing="6">JINRO</text></svg>`}
+  <text x="150" y="380" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="${g}" letter-spacing="5">TWILIGHT</text></svg>`}
 
 /* --- 配役の演出 --- */
 function revealCheck(){
@@ -1270,14 +1272,17 @@ function revealCheck(){
 function revSpin(roleId,comp){
   const pool=comp?IDS.filter(id=>comp[id]):IDS;
   U.rev={role:roleId,pool,stopping:false};
-  $('#rev').innerHTML=`<div class="rv"><p class="rvt">あなたの運命のカード</p><div class="tc spin" id="tc">${backSVG()}</div><button class="btn big" data-a="revTap" id="rvb" style="max-width:320px">タップしてめくる</button><p class="mute" id="rvh">周りの人に見られないように</p></div>`;
-  let i=0;U.rev.iv=setInterval(()=>{const tc=$('#tc');if(!tc)return;tc.innerHTML=i++%3===2?backSVG():cardSVG(pick(pool))},90);
+  $('#rev').innerHTML=`<div class="rv" data-a="revTap" style="cursor:pointer"><p class="rvt">あなたの運命のカード</p><div class="tc spin" id="tc">${backSVG()}</div><button class="btn big" data-a="revTap" id="rvb" style="max-width:320px">タップしてめくる</button><p class="mute" id="rvh">周りの人に見られないように</p></div>`;
+  U.rev.deck=shuffle(pool.slice()).slice(0,14);const v=U.rev;
+  setTimeout(()=>{if(U.rev!==v||v.stopping)return;revDeck();revNext();v.iv=setInterval(revNext,110)},350);
 }
+function revDeck(){const tc=$('#tc'),v=U.rev;if(!tc||!v||tc.querySelector('.cf'))return;tc.innerHTML=`<div class="stk">${v.deck.map(id=>`<div class="cf">${cardSVG(id)}</div>`).join('')}</div>`}
+function revNext(){const cs=document.querySelectorAll('#tc .cf');if(!cs.length)return;const v=U.rev;let k;do{k=Math.floor(Math.random()*cs.length)}while(cs.length>1&&k===v.cur);if(v.cur!=null&&cs[v.cur])cs[v.cur].classList.remove('on');cs[k].classList.add('on');v.cur=k}
 function revStop(){
   const v=U.rev;if(!v||v.stopping)return;v.stopping=true;clearInterval(v.iv);const b=$('#rvb');if(b)b.disabled=true;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return revFinal(v.role);
-  const steps=[100,120,150,190,240,300,380,470];let k=0;
-  const next=()=>{const tc=$('#tc');if(!tc)return;if(k>=steps.length)return revFinal(v.role);tc.innerHTML=cardSVG(pick(v.pool));setTimeout(next,steps[k++])};next();
+  revDeck();const steps=[100,120,150,190,240,300,380,470];let k=0;
+  const next=()=>{const tc=$('#tc');if(!tc)return;if(k>=steps.length)return revFinal(v.role);revNext();setTimeout(next,steps[k++])};next();
 }
 const TIPS={
 villager:'発言で情報を整理し、怪しい人を見つけて投票で吊る。役職COした人を守る盾にもなる。',
