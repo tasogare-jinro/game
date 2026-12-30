@@ -224,14 +224,14 @@ body.day .log-v{background:rgba(255,255,255,.45)}
 .avopt.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .avopt.auto{font-size:10px;color:var(--ink);background:var(--panel2);font-family:inherit;line-height:1.1}
 .startbar .btn{margin:4px auto;max-width:528px}.startbar .btn:disabled{font-size:15px}
-.gl.gi{position:relative;overflow:hidden}.gl.gi img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:50%;object-fit:cover;object-position:50% 16%}
+.gl.gi{position:relative;overflow:hidden;width:48px;height:48px}.gl.gi.L{width:96px;height:96px}.gl.gi img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);border-radius:50%;object-fit:cover;object-position:50% 16%}
 .nban{position:relative;height:clamp(150px,30vh,230px);margin:-4px -4px 12px;border:1px solid var(--gold);border-radius:4px;background-size:cover;background-position:50% 18%;overflow:hidden}
 .nban::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,6,4,0) 35%,rgba(8,6,4,.94))}
 .nbx{position:absolute;left:14px;right:14px;bottom:10px;z-index:1;color:#f6ecd4;text-shadow:0 1px 3px #000}
 .nbr{display:block;font-size:13px;letter-spacing:.18em;color:#e2c070}.nbx b{font-size:19px;line-height:1.4}
 .plk{display:flex;flex-direction:column;gap:8px;margin:12px 0}
-.prow{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:6px 8px 6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer}
-.prow .av{width:42px;height:42px;flex:none}.prow .pn{flex:1;min-width:0;word-break:break-all}
+.prow{display:flex;align-items:center;gap:10px;width:100%;min-height:66px;padding:6px 8px 6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer}
+.prow .av{width:52px;height:52px;flex:none}.prow .pn{flex:1;min-width:0;word-break:break-all}
 .prow .mates{display:block;font-size:12px;font-weight:600;color:#e3584c;letter-spacing:0}
 .prow .vb{flex:none;min-width:88px;padding:9px 12px;border:1px solid var(--gold);border-radius:4px;color:var(--gold);text-align:center;font-size:15px;letter-spacing:.08em}
 .prow.on{border-color:var(--gold);background:rgba(226,192,112,.16)}.prow.on .vb{background:linear-gradient(180deg,#ecd08c,#b8873b);color:#2a1806;border-color:#f1d996}
@@ -245,6 +245,7 @@ body.day .rb-v .rbig{color:#1f5fb0;text-shadow:none}body.day .rb-w .rbig{color:#
 .rres .rbig{font-size:64px;margin-top:-6px}.rvw{margin:4px 0 0;font-size:18px;font-weight:700}
 .tc.rimg img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;border-radius:10px;border:3px solid #e2c070;display:block}
 .pnx{display:flex;align-items:center;gap:14px;margin:10px 0}.pnx h2{margin:0;font-size:26px}.pnx .av{width:64px;height:64px}
+.rtap{display:block;width:100%;text-align:left;font:inherit;font-weight:700;color:var(--gold);cursor:pointer;border:1px dashed var(--gold);background:transparent}
 .passbar{position:sticky;bottom:0;z-index:30;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(16,12,9,0),rgba(16,12,9,.95) 35%)}
 body.day .passbar{background:linear-gradient(180deg,rgba(232,219,190,0),rgba(232,219,190,.95) 35%)}
 .passlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -944,9 +945,10 @@ function gameHTML(st){
   if(!me)return h+reclaimHTML(st)+phaseHTML(st,null)+hostBar(st);
   U.reqSent=null;
   const r=R[me.role];
-  h+=`<details class="card" ${U.showRole||st.phase==='ann'&&st.d===0&&U.showRole!==false?'open':''}><summary data-a="roleTg">${gl(me.role)}&nbsp; あなたの役職（タップで開閉）</summary><div class="rolecard"><div class="tcs" data-a="revShow" role="button" aria-label="カードを大きく見る">${cardSVG(me.role)}</div><div class="disp">${r.n}</div><div class="c-${r.f}" style="font-weight:700">${esc(me.team)}</div><p class="mute" style="text-align:left">${r.d}</p>${(me.knows||[]).map(l=>`<p style="text-align:left;font-weight:700">${esc(l)}</p>`).join('')}</div></details>`;
+  h+=`<details class="card" ${U.showRole||st.phase==='ann'&&st.d===0&&U.showRole!==false?'open':''}><summary data-a="roleTg">${st.phase==='night'?gl(me.role):av(S.uid,((st.players||[]).find(x=>x.u===S.uid)||{}).name,1)}&nbsp; あなたの役職（タップで開閉）</summary><div class="rolecard"><div class="tcs" data-a="revShow" role="button" aria-label="カードを大きく見る">${cardSVG(me.role)}</div><div class="disp">${r.n}</div><div class="c-${r.f}" style="font-weight:700">${esc(me.team)}</div><p class="mute" style="text-align:left">${r.d}</p>${(me.knows||[]).map(l=>`<p style="text-align:left;font-weight:700">${esc(l)}</p>`).join('')}</div></details>`;
   if(!me.alive)h+=`<div class="msg">あなたは死亡しました。${S.pass?'':'霊界チャットで観戦できます。'}生きている人に情報を伝えないでください。</div>`;
-  if(me.msgs&&me.msgs.length)h+=`<div class="card"><b>あなたへのお知らせ</b>${me.msgs.slice(0,6).map(msgHTML).join('')}${me.msgs.length>6?`<details><summary class="mute">過去のお知らせ</summary>${me.msgs.slice(6).map(msgHTML).join('')}</details>`:''}</div>`;
+  const mm=(me.msgs||[]).filter(m=>st.phase==='night'||!resOf(m));
+  if(mm.length)h+=`<div class="card"><b>あなたへのお知らせ</b>${mm.slice(0,6).map(msgHTML).join('')}${mm.length>6?`<details><summary class="mute">過去のお知らせ</summary>${mm.slice(6).map(msgHTML).join('')}</details>`:''}</div>`;
   const wait=S.pass&&me.spec&&me.spec.k===st.ak&&!me.done&&['night','vote','hunter'].includes(st.phase);
   return h+phaseHTML(st,me)+(S.pass?passBar(wait):hostBar(st));
 }
@@ -1312,13 +1314,15 @@ function resOf(m){const t=String(m).replace(/^【[^】]*】/,''),st=(String(m).m
 function resArt(word){if(word==='人狼')return {src:'cards/wolf.jpg',f:'w'};if(word==='人間')return {src:'cards/human.jpg',f:'v'};const id=IDS.find(i=>R[i].n===word);return id?{src:`cards/${id}.jpg`,f:R[id].f}:{src:'cards/villager.jpg',f:'v'}}
 const resImg=a=>`<img src="${a.src}" alt="" onerror="this.onerror=null;this.src='cards/villager.jpg'">`;
 function resBox(r){const a=resArt(r.word);return `<div class="rbx rb-${a.f}">${resImg(a)}<div class="rbt"><span class="rbk">${r.st?esc(r.st)+'・':''}${esc(r.k)}</span><span class="rbw">${esc(r.who)} は</span><b class="rbig">${esc(r.word)}</b></div></div>`}
-function msgHTML(m){const r=resOf(m);return r?resBox(r):`<div class="msg">${esc(m)}</div>`}
+function msgHTML(m){const r=resOf(m);if(!r)return `<div class="msg">${esc(m)}</div>`;
+  return S.st&&S.st.phase==='night'?resBox(r):`<button class="msg rtap" data-a="resShow" data-v="${esc(m)}">${r.st?'【'+esc(r.st)+'】':''}${esc(r.k)}が届いています（タップで見る）</button>`}
+function showRes(m){const r=resOf(m);if(!r)return;const a=resArt(r.word);
+  $('#rev').innerHTML=`<div class="rv rres" data-a="revClose"><p class="rvt">${esc(r.k)}</p><div class="tc final f-${a.f}g rimg">${resImg(a)}</div><p class="rvw">${esc(r.who)} は</p><div class="rbig rb-${a.f}">${esc(r.word)}</div><button class="btn big" data-a="revClose" style="max-width:320px">閉じる</button></div>`}
 function resultCheck(){
-  const st=S.st,me=PJ(S.priv&&S.priv.j);if(!st||!me||U.rev||$('#rev').innerHTML)return;
+  const st=S.st,me=PJ(S.priv&&S.priv.j);if(!S.pass||!st||st.phase!=='night'||!me||U.rev||$('#rev').innerHTML)return;
   const k='jo_rs_'+S.code+'_'+st.gid+(S.pass?'_'+S.uid:''),seen=LS.get(k,[]);
   const m=(me.msgs||[]).find(x=>resOf(x)&&!seen.includes(x));if(!m)return;
-  seen.push(m);LS.set(k,seen.slice(-40));const r=resOf(m),a=resArt(r.word);
-  $('#rev').innerHTML=`<div class="rv rres" data-a="revClose"><p class="rvt">${esc(r.k)}</p><div class="tc final f-${a.f}g rimg">${resImg(a)}</div><p class="rvw">${esc(r.who)} は</p><div class="rbig rb-${a.f}">${esc(r.word)}</div><button class="btn big" data-a="revClose" style="max-width:320px">閉じる</button></div>`;
+  seen.push(m);LS.set(k,seen.slice(-40));showRes(m);
 }
 function revealCheck(){
   const st=S.st,me=PJ(S.priv&&S.priv.j);
@@ -1578,7 +1582,7 @@ const ACT={
   again:()=>{G=null;for(const k in HC)delete HC[k];Net.set(rp('state'),null);Net.set(rp('acts'),null);Net.set(rp('chat'),null);Net.set(rp('chan'),null);
     Object.keys(S.players).forEach(u=>Net.set(rp('priv/'+u),null));lobbyPub()},
   dexF:v=>{U.dexF=v;render()},dexCard:v=>{if(R[v])roleDetail(v)},noop:()=>{},
-  revTap:()=>revStop(),revClose:()=>{$('#rev').innerHTML='';U.rev=null},revShow:()=>{const me=PJ(S.priv&&S.priv.j);if(me)roleDetail(me.role,'あなたの役職')},
+  revTap:()=>revStop(),resShow:v=>showRes(v),revClose:()=>{$('#rev').innerHTML='';U.rev=null},revShow:()=>{const me=PJ(S.priv&&S.priv.j);if(me)roleDetail(me.role,'あなたの役職')},
   memo:()=>{U.memo=true;U.chat=false;renderOverlay(true)},memoClose:()=>{U.memo=false;render()},
   mTab:v=>{U.mtab=v;renderOverlay(true)},
   mk:v=>{const[s,m]=v.split(':'),M=memo(),r=M.p[s]=M.p[s]||{};r.mk=r.mk===m?'':m;memoSave();renderOverlay(true)},
