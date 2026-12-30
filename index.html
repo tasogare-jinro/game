@@ -85,7 +85,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:middle}
 .wb{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
 .wb.y{background:var(--lamp);color:#1b1206}.wb.n{background:var(--panel2);color:var(--mute)}
-.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:45;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;height:85vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 24px;display:flex;flex-direction:column}
 .chatlog{flex:1;overflow:auto;padding:8px 0;display:flex;flex-direction:column;gap:6px}
 .bub{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px;max-width:85%;align-self:flex-start;word-break:break-word}
@@ -1160,7 +1160,7 @@ function renderOverlay(force){
     o.innerHTML=`<div class="ov" data-a="ovClose"><div class="sheet" style="height:auto;max-height:85vh"><div class="top"><h2>メニュー</h2><button class="mini" data-a="menuClose">閉じる</button></div>
     <p class="mute">部屋コード ${esc(S.code)}</p>${amHost()&&S.hkey?`<div class="card"><b>ホスト引き継ぎコード：<span style="font-size:20px;letter-spacing:.15em">${esc(S.hkey)}</span></b><p class="mute">このスマホが電池切れや故障で使えなくなったら、別の端末で部屋コードを入れて参加し、このコードを入れるとホストを引き継げます。ほかの人には見せないでください（スクショしておくと安心です）。</p></div>`:''}${st.comp?`<div class="card"><b>この村の配役</b><p class="mute" style="margin:2px 0 8px">タップすると詳しい説明が見られます</p><div class="cgrid">${IDS.filter(id=>st.comp[id]).map(id=>`<button class="gc cg" data-a="dexCard" data-v="${id}">${cardSVG(id)}${st.comp[id]>1?`<span class="cnt">×${st.comp[id]}</span>`:''}</button>`).join('')}</div></div>`:''}${st.rl?`<div class="card"><b>💞 恋人ランダム：あり</b><p class="mute">開始時に誰か2人が恋人になっています。2人とも生き残ると恋人の勝ち。片方が死ぬともう片方も後を追います。</p></div>`:''}
     <button class="btn sub" data-a="dexOpen">役職図鑑</button>
-    ${U.quitAsk?`<p class="err">この端末を部屋から外しますか？${amHost()?'（ホストが抜けるとゲームは止まります）':''}</p><div class="row"><button class="btn ghost" data-a="quitNo">やめる</button><button class="btn" data-a="leave">退室する</button></div>`:'<button class="btn ghost" data-a="quit">退室する</button>'}</div></div>`;
+    ${U.quitAsk?`<p class="err">${S.pass?'1台で遊ぶのをやめますか？（このゲームは終了します）':'この端末を部屋から外しますか？'+(amHost()?'（ホストが抜けるとゲームは止まります）':'')}</p><div class="row"><button class="btn ghost" data-a="quitNo">やめる</button><button class="btn" data-a="leave">退室する</button></div>`:'<button class="btn ghost" data-a="quit">退室する</button>'}</div></div>`;
     return;
   }
   if(U.memo){memoOverlay(o,force);return}
