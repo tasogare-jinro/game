@@ -322,7 +322,7 @@ let Net=null;
 const R={};
 const role=(id,n,k,f,team,d,o={})=>{R[id]=Object.assign({id,n,k,f,team,d},o)};
 role('villager','村人','村','v','village','特別な能力はない。推理と発言で人狼を追い詰めよう。');
-role('seer','占い師','占','v','village','毎晩1人を占い「人狼」か「人間」かを知る（結果は夜明けに届く）。妖狐・子狐を占うと呪い殺せる。');
+role('seer','占い師','占','v','village','毎晩1人を占い「人狼」か「人間」かをその場で知る。妖狐・子狐を占うと呪い殺せる。');
 role('sage','賢者','賢','v','village','毎晩1人を占い、その人の正確な役職名を知る。妖狐も呪い殺せる。');
 role('apprentice','見習い占い師','見','v','village','占い師が全員死ぬと、次の夜から占い師になる。');
 role('pseer','ポンコツ占い師','占','v','village','自分を占い師だと思い込んでいる村人。本人には「占い師」と表示され、占い結果はでたらめ。');
@@ -356,7 +356,7 @@ role('madman','狂人','狂','w','wolf','人間だが人狼陣営。人狼が誰
 role('fanatic','狂信者','信','w','wolf','人間だが人狼陣営。人狼が誰かを知っている（人狼は知らないし、チャットにも入れない）。');
 role('whisper','囁き狂人','囁','w','wolf','人間だが人狼陣営。人狼チャットに参加して人狼と相談できる。占いでは「人間」。');
 role('agitator','扇動者','扇','w','wolf','人狼陣営（人狼は知らない）。毎晩1人を選び、翌日の投票でその人に1票上乗せする。');
-role('illusion','幻術師','幻','w','wolf','人狼陣営（人狼は知らない）。毎晩1人を選び、その夜その人への占い結果を逆にする。');
+role('illusion','幻術師','幻','w','wolf','人狼陣営（人狼は知らない）。毎晩1人を選び、次の夜その人への占い結果を逆にする。');
 role('powerful','権力者','権','w','wolf','人狼陣営（人狼は知らない）。1回だけ、投票のときにその日の処刑を取りやめにできる。');
 role('blackcat','黒猫','黒','w','wolf','人狼陣営の猫（人狼は知らない）。占いでは「人間」。処刑されると、村人陣営の誰か1人をランダムで道連れにする。');
 role('fox','妖狐','狐','t','fox','人狼に襲われても死なない。占われると死ぬ。決着時に生きていれば勝利を奪う。妖狐チャットあり。');
@@ -558,7 +558,11 @@ function spec(p,kind,opt){
   const act=()=>{N.acted[p.id]=1};
   const one=(label,fn,c=others)=>({label,cands:c,picks:1,done:s=>{act();return fn(s[0])}});
   switch(p.role){
-  case 'seer':case 'sage':case 'pseer':case 'kitsune':return one('占う人を1人選んでください',t=>{N.divs.push([p.id,t]);return `${nm(t)} を占います。${later}`});
+  case 'seer':case 'sage':case 'pseer':case 'kitsune':return one('占う人を1人選んでください',t=>{const T=P(t),rev=(G.illuPrev||[]).includes(t);let r;
+    if(p.role==='pseer')r=Math.random()<.5?'人狼':'人間';
+    else if(p.role==='sage')r=rev?R[pick(IDS.filter(x=>x!==T.role))].n:R[T.role].n;
+    else{r=appear(T);if(rev)r=r==='人狼'?'人間':'人狼'}
+    N.divs.push([p.id,t,r]);const m=`占い結果：${T.name} は「${r}」`;tell(p,m);return m});
   case 'medium':{const e=G.lastExec;return {label:'霊媒の結果',info:first?'初日の夜は結果がありません。':!e.length?'昨日は処刑がありませんでした。':e.map(i=>`昨日処刑された ${nm(i)} は「${isPack(P(i))?'人狼':'人間'}」でした。`).join('\n'),done:()=>'確認しました。'}}
   case 'knight':return one('護衛する人を1人選んでください',t=>{N.guard.push(t);EV({t:'guard',by:p.id,tgt:t,k:'knight'});log(`騎士${p.name}が${nm(t)}を護衛`);return `今夜は ${nm(t)} を守ります。`});
   case 'doctor':return Object.assign(one('守る人を1人選んでください',t=>{N.guard.push(t);EV({t:'guard',by:p.id,tgt:t,k:'doctor'});p.lastProt=t;log(`医者${p.name}が${nm(t)}を守った`);return `今夜は ${nm(t)} を守ります。`},al.map(x=>x.id).filter(i=>i!==p.lastProt)),{info:p.lastProt!=null?`前の夜に守った ${nm(p.lastProt)} は選べません。`:''});
@@ -569,7 +573,7 @@ function spec(p,kind,opt){
   case 'gambler':return first?{label:'勝つ陣営を予想してください',opts:['村人陣営','人狼陣営','第三陣営'].map(v=>({v,l:v})),done:(s,o)=>{p.bet=o;log(`賭博師${p.name}は${o}に賭けた`);return `${o}に賭けました。`}}:dummy();
   case 'crush':return first?one('一目惚れした相手を1人選んでください',t=>{p.crushT=t;log(`一目惚れ${p.name}が${nm(t)}を選んだ`);return `${nm(t)} が最後まで生き残れば、あなたも勝利です。`}):dummy();
   case 'mimic':return first?one('ものまねする人を1人選んでください',t=>{p.mimicT=t;log(`ものまね師${p.name}が${nm(t)}を選んだ`);return `${nm(t)} が死んだら、その役職を引き継ぎます。`}):dummy();
-  case 'detective':return {label:'比べる2人を選んでください',cands:others,picks:2,done:s=>{act();N.det.push([p.id,s[0],s[1]]);return `${nm(s[0])} と ${nm(s[1])} を調べます。${later}`}};
+  case 'detective':return {label:'比べる2人を選んでください',cands:others,picks:2,done:s=>{act();const same=teamOf(P(s[0]))===teamOf(P(s[1]));N.det.push([p.id,s[0],s[1]]);log(`探偵：${nm(s[0])}と${nm(s[1])}は${same?'同じ':'違う'}陣営`);const m=`調査結果：${nm(s[0])} と ${nm(s[1])} は「${same?'同じ陣営':'違う陣営'}」`;tell(p,m);return m}};
   case 'watcher':return one('見張る人を1人選んでください',t=>{N.watch.push([p.id,t]);return `${nm(t)} を見張ります。${later}`});
   case 'killer':return nk?dummy('初日の夜は殺せません。'):one('殺す人を1人選んでください',t=>{N.kills.push(t);log(`殺人鬼${p.name}が${nm(t)}を狙った`);return `${nm(t)} を狙います。`});
   case 'arson':{const oiled=G.oil.filter(i=>P(i).alive);return {label:'今夜の行動',opts:[{v:'douse',l:'油をまく'},{v:'ignite',l:`火をつける（${oiled.length}人）`,dis:nk||!oiled.length}],
@@ -579,7 +583,8 @@ function spec(p,kind,opt){
   case 'lawyer':return one('弁護する人を1人選んでください',t=>{N.defend.push(t);log(`弁護士${p.name}が${nm(t)}を弁護`);return `明日、${nm(t)} が処刑に決まっても取り消されます。`});
   case 'silencer':return one('口を封じる人を1人選んでください',t=>{N.silence.push(t);log(`口封じ${p.name}が${nm(t)}を口封じ`);return `明日、${nm(t)} は投票できません。`});
   case 'agitator':return one('票を上乗せする人を1人選んでください',t=>{N.agit.push(t);log(`扇動者${p.name}が${nm(t)}を扇動`);return `明日の投票で ${nm(t)} に1票上乗せされます。`});
-  case 'illusion':return one('幻をかける人を1人選んでください',t=>{N.illu.push(t);log(`幻術師${p.name}が${nm(t)}に幻`);return `今夜 ${nm(t)} を占った結果は逆になります。`});
+  case 'illusion':return one('幻をかける人を1人選んでください',t=>{N.illu.push(t);log(`幻術師${p.name}が${nm(t)}に幻`);return `次の夜、${nm(t)} を占った結果は逆になります。`});
+  case 'dreamer':{const d=dummy('選び終わると、すぐに夢のお告げが届きます。');d.done=()=>{const o=alive().filter(y=>y.id!==p.id);if(!o.length)return '今夜は夢を見ませんでした。';const t=pick(o),m=`夢のお告げ：${t.name} は「${R[t.role].n}」`;tell(p,m);return m};return d}
   case 'scapegoat':return one('身代わりになる相手を1人選んでください',t=>{N.shield[t]=p.id;return `明日 ${nm(t)} が処刑されたら、あなたが身代わりになります。`});
   }
   if(isPack(p)){
@@ -607,6 +612,7 @@ function hostStart(players){
   G.ps.forEach(p=>{if(p.role==='bounty')p.bt=pick(G.ps.filter(x=>x.id!==p.id)).id;if(p.role==='heir')p.ht=pick(G.ps.filter(x=>x.id!==p.id)).id});
   if(G.cfg.randLovers&&G.ps.length>=2){const[a,b]=shuffle(G.ps.slice()).slice(0,2);a.lover=b.id;b.lover=a.id;a.lsrc=b.lsrc='rand';log(`恋人（ランダム）：${a.name}と${b.name}`);[a,b].forEach((x,i)=>tell(x,`あなたは ${(i?a:b).name} と恋人になりました。役職はそのまま、2人で生き残れば勝利。相手が死ぬと後を追います。恋人チャットが使えます。`))}
   announce('役職が配られました',[{t:'画面上の「あなたの役職」を、周りに見られないように確認してください。'},{t:'全員が確認できたら、ホストが夜をはじめます。'}],'night');
+  if(S.pass)hostAnnNext();
 }
 function announce(title,lines,next){G.phase='ann';G.kind=null;G.ann={title,lines,next};publish()}
 function startAction(kind,need){
@@ -635,7 +641,7 @@ function onActs(all){
 function finishPhase(){const k=G.kind;G.kind=null;({night:resolveNight,vote:tally,hunter:hunterDone})[k]()}
 function beginNight(){
   G.phase='night';G.stamp=`${G.d+1}日目の夜`;
-  G.night={no:G.d+1,wv:{},guard:[],poison:[],kills:[],divs:[],det:[],convert:[],watch:[],acted:{},cupid:null,ignite:false,attacks:G.rage?2:1,defend:[],silence:[],agit:[],illu:[],shield:{}};G.rage=false;
+  G.stamp=`${G.d+1}日目の夜`;G.night={no:G.d+1,wv:{},guard:[],poison:[],kills:[],divs:[],det:[],convert:[],watch:[],acted:{},cupid:null,ignite:false,attacks:G.rage?2:1,defend:[],silence:[],agit:[],illu:[],shield:{}};G.rage=false;
   startAction('night',alive().map(p=>p.id));
 }
 function kill(p,cause){
@@ -656,7 +662,6 @@ function resolveNight(){
   const N=G.night;G.dead=[];const prot=new Set(N.guard);G.stamp=`${N.no}日目の朝`;
   if(N.cupid){const[a,b]=N.cupid.map(P);if(a.id!==b.id&&a.lover==null&&b.lover==null){a.lover=b.id;b.lover=a.id;a.lsrc=b.lsrc='cupid';[a,b].forEach((x,i)=>tell(x,`キューピッドの矢が刺さりました。あなたは ${(i?a:b).name} と恋人です。2人で生き残れば勝利。相手が死ぬと後を追います。恋人チャットが使えます。`))}}
   const al0=alive();
-  alive().filter(x=>x.role==='dreamer').forEach(x=>{const o=al0.filter(y=>y.id!==x.id);if(o.length){const t=pick(o);tell(x,`夢のお告げ：${t.name} は「${R[t.role].n}」`)}});
   let tg=[];
   if(!(G.cfg.noFirstKill&&N.no===1)){
     const tl={};Object.values(N.wv).flat().forEach(t=>tl[t]=(tl[t]||0)+1);
@@ -677,13 +682,10 @@ function resolveNight(){
     N.poison.forEach(id=>kill(P(id),'毒'));
     if(N.ignite){G.oil.forEach(id=>kill(P(id),'放火'));G.oil=[]}
   }
-  N.divs.forEach(([by,id])=>{const s=P(by),t=P(id),rev=N.illu.includes(id);let r;
-    if(s.role==='pseer')r=Math.random()<.5?'人狼':'人間';
-    else if(s.role==='sage')r=rev?R[pick(IDS.filter(x=>x!==t.role))].n:R[t.role].n;
-    else{r=appear(t);if(rev)r=r==='人狼'?'人間':'人狼'}
-    tell(s,`占い結果：${t.name} は「${r}」`);EV({t:'div',by,tgt:id,r,role:s.role});log(`${R[s.role].n}${s.name}が${t.name}を占った（${r}）`);
+  G.illuPrev=N.illu.slice();
+  N.divs.forEach(([by,id,r])=>{const s=P(by),t=P(id);
+    EV({t:'div',by,tgt:id,r,role:s.role});log(`${R[s.role].n}${s.name}が${t.name}を占った（${r}）`);
     if(s.role!=='pseer'&&s.role!=='kitsune'){if(FOXES.includes(t.role))kill(t,'呪殺');if(t.role==='cursewolf')kill(s,'呪い返し')}});
-  N.det.forEach(([by,a,b])=>{const same=teamOf(P(a))===teamOf(P(b));tell(P(by),`調査結果：${nm(a)} と ${nm(b)} は「${same?'同じ陣営':'違う陣営'}」`);log(`探偵：${nm(a)}と${nm(b)}は${same?'同じ':'違う'}陣営`)});
   N.convert.forEach(id=>{const t=P(id);if(t.alive&&canConvert(t)){t.cult=true;tell(t,'あなたは教祖に勧誘され、信者になりました。勝利条件は「生存者全員が信者になること」に変わり'+(S.pass?'ました。':'、教団チャットが使えます。'))}});
   N.watch.forEach(([w,t])=>tell(P(w),`見張った ${nm(t)} は${N.acted[t]?'能力を使って動いていました':'動きませんでした'}。`));
   settle();
@@ -947,7 +949,7 @@ function gameHTML(st){
   const r=R[me.role];
   h+=`<details class="card" ${U.showRole||st.phase==='ann'&&st.d===0&&U.showRole!==false?'open':''}><summary data-a="roleTg">${st.phase==='night'?gl(me.role):av(S.uid,((st.players||[]).find(x=>x.u===S.uid)||{}).name,1)}&nbsp; あなたの役職（タップで開閉）</summary><div class="rolecard"><div class="tcs" data-a="revShow" role="button" aria-label="カードを大きく見る">${cardSVG(me.role)}</div><div class="disp">${r.n}</div><div class="c-${r.f}" style="font-weight:700">${esc(me.team)}</div><p class="mute" style="text-align:left">${r.d}</p>${(me.knows||[]).map(l=>`<p style="text-align:left;font-weight:700">${esc(l)}</p>`).join('')}</div></details>`;
   if(!me.alive)h+=`<div class="msg">あなたは死亡しました。${S.pass?'':'霊界チャットで観戦できます。'}生きている人に情報を伝えないでください。</div>`;
-  const mm=(me.msgs||[]).filter(m=>st.phase==='night'||!resOf(m));
+  const mm=(me.msgs||[]).filter(m=>(st.phase==='night'||!resOf(m))&&!(st.phase==='night'&&me.done&&me.res&&String(m).endsWith('】'+me.res)));
   if(mm.length)h+=`<div class="card"><b>あなたへのお知らせ</b>${mm.slice(0,6).map(msgHTML).join('')}${mm.length>6?`<details><summary class="mute">過去のお知らせ</summary>${mm.slice(6).map(msgHTML).join('')}</details>`:''}</div>`;
   const wait=S.pass&&me.spec&&me.spec.k===st.ak&&!me.done&&['night','vote','hunter'].includes(st.phase);
   return h+phaseHTML(st,me)+(S.pass?passBar(wait):hostBar(st));
@@ -978,7 +980,7 @@ function verbOf(sp){const L=sp.label||'',o=U.opt;
   for(const[r,a,b]of M)if(r.test(L))return [a,b];return ['選ぶ','を選ぶ']}
 function actionHTML(sp,me){
   if(U.k!==sp.k){U.k=sp.k;U.sel=[];U.opt=null;U.edit=false}
-  if(me.done&&!(sp.multi&&U.edit))return `<div class="card"><div class="res">${esc(me.res||'記録しました')}</div>${sp.multi?'<button class="btn sub" data-a="edit">選び直す</button>':''}</div>`;
+  if(me.done&&!(sp.multi&&U.edit))return `<div class="card">${resOf(me.res||'')?resBox(resOf(me.res)):`<div class="res">${esc(me.res||'記録しました')}</div>`}${sp.multi?'<button class="btn sub" data-a="edit">選び直す</button>':''}</div>`;
   const cfg=sp.opts?(U.opt!=null?sp.by[U.opt]:{c:[],n:0}):{c:sp.c,n:sp.n};
   const opts=sp.opts?`<div class="opts">${sp.opts.map(o=>`<button class="pk${U.opt===o.v?' on':''}" data-a="opt" data-v="${esc(o.v)}" ${o.dis?'disabled':''}>${esc(o.l)}</button>`).join('')}</div>`:'';
   const [vb,vp]=verbOf(sp),mt=sp.mt||{};
