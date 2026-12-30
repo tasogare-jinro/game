@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>オンライン人狼</title>
+<title>黄昏の人狼</title>
+<meta name="apple-mobile-web-app-title" content="黄昏の人狼">
+<meta name="application-name" content="黄昏の人狼">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -832,7 +834,7 @@ function render(){
 }
 function homeHTML(){
   return `<div class="hero2"><div class="frame" role="img" aria-label="満月の夜の村"></div>
-  <p class="latin">THE VILLAGE OF THE MOON</p><h1>オンライン人狼</h1><p class="orn">❦ ✥ ❦</p><p class="mute">部屋コードで集まって、それぞれのスマホで遊ぶ人狼。役職${IDS.length}種・秘密チャット付き。</p></div>
+  <p class="latin">TWILIGHT REQUIEM</p><h1>黄昏の人狼</h1><p class="orn">❦ ✥ ❦</p><p class="mute">部屋コードで集まって、それぞれのスマホで遊ぶ人狼。役職${IDS.length}種・秘密チャット付き。</p></div>
   ${configured()?'':'<div class="card err">Firebaseの設定がまだです。READMEの手順で index.html に設定を貼り付けてください。</div>'}
   <div class="row" style="gap:14px;margin-bottom:10px"><label class="avpick" aria-label="顔写真を選ぶ"><input type="file" accept="image/*" data-f="img" hidden>${U.img?`<img src="${esc(U.img)}" alt="">`:U.av?`<img src="av/${U.av}.jpg" alt="">`:'<span>＋<br>写真</span>'}</label><div class="mute">アイコン（任意）<br>丸をタップすると顔写真を選べます。下の肖像画から選ぶこともできます。</div></div>
   <div class="avsel">${Array.from({length:15},(_,k)=>k+1).map(i=>`<button class="avopt${!U.img&&U.av===i?' on':''}" data-a="avPick" data-v="${i}" style="background-image:url(av/${i}.jpg)" aria-label="肖像画${i}"></button>`).join('')}<button class="avopt auto${!U.img&&!U.av?' on':''}" data-a="avPick" data-v="0">おまかせ</button></div>
