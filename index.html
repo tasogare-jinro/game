@@ -497,7 +497,7 @@ function buildPub(){
   const reveal=G.cfg.reveal||G.over;
   return {phase:G.phase,d:G.d,night:G.night?G.night.no:0,ann:G.ann,comp:G.cfg.showComp?G.comp:null,rl:!!G.cfg.randLovers,
     gid:G.gid,hist:G.hist||[],players:G.ps.map(p=>({s:p.id,name:p.name,u:p.uid,alive:p.alive,dd:p.alive?null:p.dd,dk:p.alive?null:p.dk,role:(!p.alive&&reveal)||G.over?p.role:null})),
-    timer:G.timer||null,prog:G.kind?{done:G.need.filter(s=>G.done[s]).length,need:G.need.length}:null,
+    timer:G.timer||null,prog:G.kind?{done:G.need.filter(s=>G.done[s]&&!(G.wait&&G.wait[s])).length,need:G.need.length}:null,
     hunter:G.kind==='hunter'?nm(G.need[0]):null,over:G.over?overInfo():null,ak:G.ak};
 }
 function overInfo(){const w=G.over,W=new Set(w.winners);
@@ -530,7 +530,7 @@ function buildPriv(p){
   const shown=p.role==='pseer'?'seer':p.role;
   const o={s:p.id,role:shown,team:p.cult?'教団（信者）':FN[R[shown].f],knows:knows(p),msgs:p.msgs.slice().reverse(),alive:p.alive,chans:Object.keys(CHAN).filter(c=>chanOf(p).includes(c))};
   if(G.kind&&G.need.includes(p.id)){
-    o.spec=serSpec(p);o.done=!!G.done[p.id];o.res=G.res[p.id]||null;
+    o.spec=serSpec(p);o.done=!!G.done[p.id];o.res=G.res[p.id]||null;o.wait=!!(G.wait&&G.wait[p.id]);
   }
   return o;
 }
@@ -630,7 +630,7 @@ function hostStart(players){
 }
 function announce(title,lines,next){G.phase='ann';G.kind=null;G.ann={title,lines,next};publish()}
 function startAction(kind,need){
-  G.akn++;G.ak='a'+G.akn;G.kind=kind;G.need=need;G.done={};G.sig={};G.res={};G.phase=kind;
+  G.akn++;G.ak='a'+G.akn;G.kind=kind;G.need=need;G.done={};G.sig={};G.res={};G.wait={};G.phase=kind;
   if(kind==='vote')need.forEach(s=>{if(G.silenced.includes(s)){G.done[s]=true;G.res[s]='今日は投票できません。'}});
   if(need.every(s=>G.done[s]))return finishPhase();
   publish();
@@ -643,6 +643,7 @@ function onActs(all){
   for(const uid in all){
     const a=PJ(all[uid]&&all[uid].j);if(!a||a.k!==G.ak)continue;
     const p=G.ps.find(x=>x.uid===uid);if(!p||!G.need.includes(p.id))continue;
+    if(a.ack){if(G.wait&&G.wait[p.id]){delete G.wait[p.id];ch=true}continue}
     const sig=J([a.sel,a.opt]);if(G.sig[p.id]===sig)continue;
     const sp=spec(p,G.kind,a.opt);
     if(G.done[p.id]&&!sp.multi)continue;
@@ -650,9 +651,10 @@ function onActs(all){
     const sel=[...new Set((a.sel||[]).map(Number))].filter(s=>(sp.cands||[]).includes(s));
     if(sel.length!==(sp.picks||0))continue;
     G.sig[p.id]=sig;const r=sp.done(sel,a.opt);G.res[p.id]=r||'記録しました。';G.done[p.id]=true;ch=true;
+    if(G.kind==='night'&&r&&(resOf(r)||/^調査結果：/.test(r))){G.wait=G.wait||{};G.wait[p.id]=true}
   }
   if(!ch)return;
-  if(G.need.every(s=>G.done[s]))return finishPhase();
+  if(G.need.every(s=>G.done[s]&&!(G.wait&&G.wait[s])))return finishPhase();
   publish();
 }
 function finishPhase(){const k=G.kind;G.kind=null;({night:resolveNight,vote:tally,hunter:hunterDone})[k]()}
@@ -926,7 +928,7 @@ function rolesHTML(n){
   <div class="card"><b>この村を保存</b><p class="mute">今の配役とルール設定に名前をつけて、「保存した村」からすぐ呼び出せます。</p>${U.mvSaving?`<div class="row" style="margin-top:8px"><input id="mvName" class="inp" maxlength="20" placeholder="村の名前（例：いつもの10人村）" style="flex:1;margin:0"></div><div class="row" style="margin-top:6px"><button class="btn ghost" style="margin:0" data-a="mvNo">やめる</button><button class="btn" style="margin:0" data-a="mvOk">保存する</button></div>${U.mvErr?`<p class="err">${esc(U.mvErr)}</p>`:''}`:`<button class="btn sub" data-a="mvSave" ${tot?'':'disabled'}>この配役を保存</button>`}${U.mvMsg?`<p class="mute" style="color:var(--a)">${esc(U.mvMsg)}</p>`:''}</div>
   <div class="hostbar startbar"><button class="btn big" data-a="start" ${err?'disabled':''}>${err?'配役を人数に合わせてください':'ゲーム開始'}</button></div>`;
 }
-function passBar(wait){return `<div class="passbar"><button class="btn big" data-a="passClose" ${wait?'disabled':''}>${wait?'上で選んで決定すると、次の人へ渡せます':'見終わったら閉じて、次の人へ渡す'}</button></div>`}
+function passBar(wait){return `<div class="passbar"><button class="btn big" data-a="passClose" ${wait?'disabled':''}>${wait==='ack'?'「結果を確認した」を押すと、次の人へ渡せます':wait?'上で選んで決定すると、次の人へ渡せます':'見終わったら閉じて、次の人へ渡す'}</button></div>`}
 const passKey=st=>[st.gid,st.phase,st.d,st.night||0,st.ak||0].join('_');
 function passPanel(st){
   const ps=(st.players||[]),need=G&&G.need||[],done=G&&G.done||{},ph=st.phase;
@@ -969,7 +971,7 @@ function gameHTML(st){
   if(!me.alive)h+=`<div class="msg">あなたは死亡しました。${S.pass?'':'霊界チャットで観戦できます。'}生きている人に情報を伝えないでください。</div>`;
   const mm=(me.msgs||[]).filter(m=>(st.phase==='night'||!resOf(m))&&!(st.phase==='night'&&me.done&&me.res&&String(m).endsWith('】'+me.res)));
   if(mm.length)h+=`<div class="card"><b>あなたへのお知らせ</b>${mm.slice(0,6).map(msgHTML).join('')}${mm.length>6?`<details><summary class="mute">過去のお知らせ</summary>${mm.slice(6).map(msgHTML).join('')}</details>`:''}</div>`;
-  const wait=S.pass&&me.spec&&me.spec.k===st.ak&&!me.done&&['night','vote','hunter'].includes(st.phase);
+  const wait=S.pass&&me.spec&&me.spec.k===st.ak&&(!me.done||me.wait)&&['night','vote','hunter'].includes(st.phase)&&(me.done?'ack':true);
   return h+phaseHTML(st,me)+(S.pass?passBar(wait):hostBar(st));
 }
 function phaseHTML(st,me){
@@ -998,7 +1000,7 @@ function verbOf(sp){const L=sp.label||'',o=U.opt;
   for(const[r,a,b]of M)if(r.test(L))return [a,b];return ['選ぶ','を選ぶ']}
 function actionHTML(sp,me){
   if(U.k!==sp.k){U.k=sp.k;U.sel=[];U.opt=null;U.edit=false}
-  if(me.done&&!(sp.multi&&U.edit))return `<div class="card">${resOf(me.res||'')?resBox(resOf(me.res)):`<div class="res">${esc(me.res||'記録しました')}</div>`}${sp.multi?'<button class="btn sub" data-a="edit">選び直す</button>':''}</div>`;
+  if(me.done&&!(sp.multi&&U.edit))return `<div class="card">${resOf(me.res||'')?resBox(resOf(me.res)):`<div class="res">${esc(me.res||'記録しました')}</div>`}${me.wait?'<button class="btn big" data-a="ack">結果を確認した</button><p class="mute" style="text-align:center">このボタンを押すまで、夜は明けません</p>':''}${sp.multi?'<button class="btn sub" data-a="edit">選び直す</button>':''}</div>`;
   const cfg=sp.opts?(U.opt!=null?sp.by[U.opt]:{c:[],n:0}):{c:sp.c,n:sp.n};
   const opts=sp.opts?`<div class="opts">${sp.opts.map(o=>`<button class="pk${U.opt===o.v?' on':''}" data-a="opt" data-v="${esc(o.v)}" ${o.dis?'disabled':''}>${esc(o.l)}</button>`).join('')}</div>`:'';
   const [vb,vp]=verbOf(sp),mt=sp.mt||{};
@@ -1626,6 +1628,7 @@ const ACT={
   start:()=>{const ps=plist();if(validate(ps.length))return;Net.set(rp('acts'),null);hostStart(ps)},
   opt:v=>{U.opt=v;U.sel=[];render()},
   sel:v=>{const me=PJ(S.priv.j),sp=me.spec,n=sp.opts?sp.by[U.opt].n:sp.n,s=+v,i=U.sel.indexOf(s);if(i>=0)U.sel.splice(i,1);else{U.sel.push(s);while(U.sel.length>n)U.sel.shift()}render()},
+  ack:()=>{const me=PJ(S.priv.j);if(!me||!me.spec)return;Net.set(rp('acts/'+S.uid),{j:J({k:me.spec.k,ack:true,t:Date.now()})})},
   submit:()=>{const me=PJ(S.priv.j);U.edit=false;Net.set(rp('acts/'+S.uid),{j:J({k:me.spec.k,sel:U.sel,opt:U.opt})})},
   edit:()=>{U.edit=true;U.sel=[];render()},
   hNext:()=>G&&hostAnnNext(),
