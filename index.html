@@ -312,7 +312,7 @@ async function FireNet(){
   const app=A.getApps().length?A.getApp():A.initializeApp(FIREBASE_CONFIG);let auth;
   try{auth=AU.initializeAuth(app,{persistence:[AU.indexedDBLocalPersistence,AU.browserLocalPersistence,AU.inMemoryPersistence]})}catch(e){auth=AU.getAuth(app)}
   const cred=auth.currentUser?{user:auth.currentUser}:await AU.signInAnonymously(auth),db=D.getDatabase(app),r=p=>D.ref(db,p);
-  return {uid:cred.user.uid,on:(p,cb)=>D.onValue(r(p),s=>cb(s.val()),e=>{console.warn('listen',p,e.code);cb(null)}),
+  return {uid:cred.user.uid,on:(p,cb,er)=>D.onValue(r(p),s=>cb(s.val()),e=>{console.warn('listen',p,e.code);if(er)er(e);else cb(null)}),
     get:async p=>(await D.get(r(p))).val(),set:(p,v)=>D.set(r(p),v),push:(p,v)=>D.push(r(p),v)};
 }
 function LocalNet(){
@@ -489,9 +489,9 @@ function hwrite(path,val){const j=J(val);if(HC[path]===j)return;HC[path]=j;Net.s
 function publish(){
   if(!G)return;
   hwrite('state',{j:J(G)});
+  hwrite('chan',buildChan());
   hwrite('pub',{j:J(buildPub())});
   G.ps.forEach(p=>hwrite('priv/'+p.uid,{j:J(buildPriv(p))}));
-  hwrite('chan',buildChan());
 }
 function buildPub(){
   const reveal=G.cfg.reveal||G.over;
@@ -1547,7 +1547,7 @@ async function enterRoom(code){U.cd='';
 function syncChats(){
   const me=PJ(S.priv&&S.priv.j),want=(me&&me.chans)||[];
   Object.keys(S.chatUnsub).forEach(c=>{if(!want.includes(c)){S.chatUnsub[c]();delete S.chatUnsub[c]}});
-  want.forEach(c=>{if(!S.chatUnsub[c])S.chatUnsub[c]=Net.on(rp('chat/'+c),v=>{S.chats[c]=Object.values(v||{}).sort((a,b)=>a.t-b.t);render()})});
+  want.forEach(c=>{if(!S.chatUnsub[c])S.chatUnsub[c]=Net.on(rp('chat/'+c),v=>{S.chats[c]=Object.values(v||{}).sort((a,b)=>a.t-b.t);render()},()=>{delete S.chatUnsub[c];setTimeout(syncChats,1500)})});
 }
 async function hostInit(){
   const st=await Net.get(rp('state'));
