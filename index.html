@@ -468,7 +468,7 @@ const PRESETS=[
 ].map(([name,desc,r])=>({name,desc,r,n:Object.values(r).reduce((a,b)=>a+b,0)}));
 
 /* ===================== 状態 ===================== */
-const DEF_CFG={randLovers:false,noFirstKill:true,reveal:false,showComp:true,showVotes:true,talk:240};
+const DEF_CFG={randLovers:false,firstWhite:false,noFirstKill:true,reveal:false,showComp:true,showVotes:true,talk:240};
 const U={screen:'home',img:LS.get('jo_img',null),av:LS.get('jo_av',0),name:LS.get('jo_name',''),counts:LS.get('jo_counts',{}),cfg:Object.assign({},DEF_CFG,LS.get('jo_cfg',{})),tab:'preset',level:'normal',sel:[],opt:null,k:null,showRole:null,chat:false,ch:null,seen:LS.get('jo_seen',{}),err:'',menu:false,dex:false,quitAsk:false};
 const S={uid:null,code:null,host:null,players:{},pub:null,priv:null,unsub:[],chats:{},chatUnsub:{}};
 const amHost=()=>S.host&&S.host===S.uid;
@@ -622,6 +622,9 @@ function hostStart(players){
     akn:0,ak:null,kind:null,need:[],done:{},sig:{},res:{},silenced:[],defended:[],agit:[],shield:{},votes:{},cands:[],stamp:'配役'};
   G.ps.forEach(p=>{if(p.role==='bounty')p.bt=pick(G.ps.filter(x=>x.id!==p.id)).id;if(p.role==='heir')p.ht=pick(G.ps.filter(x=>x.id!==p.id)).id});
   if(G.cfg.randLovers&&G.ps.length>=2){const[a,b]=shuffle(G.ps.slice()).slice(0,2);a.lover=b.id;b.lover=a.id;a.lsrc=b.lsrc='rand';log(`恋人（ランダム）：${a.name}と${b.name}`);[a,b].forEach((x,i)=>tell(x,`あなたは ${(i?a:b).name} と恋人になりました。役職はそのまま、2人で生き残れば勝利。相手が死ぬと後を追います。恋人チャットが使えます。`))}
+  if(G.cfg.firstWhite)G.ps.filter(p=>p.role==='seer'||p.role==='pseer').forEach(p=>{
+    const pool=G.ps.filter(x=>x.id!==p.id&&(p.role==='pseer'||R[x.role].team==='village'));if(!pool.length)return;
+    const t=pick(pool),s0=G.stamp;G.stamp='初日の白通知';tell(p,`占い結果：${t.name} は「人間」`);G.stamp=s0;log(`初日の白通知：${R[p.role].n}${p.name}に${t.name}`)});
   announce('役職が配られました',[{t:'画面上の「あなたの役職」を、周りに見られないように確認してください。'},{t:'全員が確認できたら、ホストが夜をはじめます。'}],'night');
   if(S.pass)hostAnnNext();
 }
@@ -918,7 +921,7 @@ function rolesHTML(n){
   return `<div class="sum"><div class="row" style="justify-content:space-between"><b>${tot} / ${n}人</b><span class="mute"><span class="c-v">村${fc.v}</span>・<span class="c-w">狼${fc.w}</span>・<span class="c-t">第三${fc.t}</span></span></div>
   <div class="bar">${['v','w','t'].map(f=>`<i class="f-${f}" style="width:${tot?fc[f]/Math.max(tot,n)*100:0}%"></i>`).join('')}</div>${err?`<p class="err">${err}</p>`:'<p class="mute">準備OK</p>'}</div>
   <div class="tabs" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[['preset','おすすめ'],['custom','自分で選ぶ'],['random','おまかせ'],['mine','保存した村']].map(([k,l])=>`<button class="${U.tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>${body}
-  <div class="card"><b>ルール設定</b>${tog('noFirstKill','初日の夜は襲撃なし','人狼・殺人鬼・毒・放火は2日目の夜から')}${tog('showVotes','誰が誰に投票したか公開','')}${tog('reveal','死亡時に役職を公開','')}${tog('showComp','配役を全員に公開','')}${tog('randLovers','恋人をランダムで1組つくる','役職とは別に、開始時にランダムな2人を恋人にする')}
+  <div class="card"><b>ルール設定</b>${tog('noFirstKill','初日の夜は襲撃なし','人狼・殺人鬼・毒・放火は2日目の夜から')}${tog('showVotes','誰が誰に投票したか公開','')}${tog('reveal','死亡時に役職を公開','')}${tog('showComp','配役を全員に公開','')}${tog('randLovers','恋人をランダムで1組つくる','役職とは別に、開始時にランダムな2人を恋人にする')}${tog('firstWhite','初日の占い白通知','開始時に、占い師へ村人陣営の人を1人「人間」と知らせる（ポンコツ占い師にも、でたらめな1人が届く）')}
   <div class="tog"><div><b>議論時間</b><div class="mute">${fmt(U.cfg.talk)}</div></div><div class="ctr"><button data-a="talk" data-v="-30" aria-label="短く">−</button><button data-a="talk" data-v="30" aria-label="長く">＋</button></div></div></div>
   <div class="card"><b>この村を保存</b><p class="mute">今の配役とルール設定に名前をつけて、「保存した村」からすぐ呼び出せます。</p>${U.mvSaving?`<div class="row" style="margin-top:8px"><input id="mvName" class="inp" maxlength="20" placeholder="村の名前（例：いつもの10人村）" style="flex:1;margin:0"></div><div class="row" style="margin-top:6px"><button class="btn ghost" style="margin:0" data-a="mvNo">やめる</button><button class="btn" style="margin:0" data-a="mvOk">保存する</button></div>${U.mvErr?`<p class="err">${esc(U.mvErr)}</p>`:''}`:`<button class="btn sub" data-a="mvSave" ${tot?'':'disabled'}>この配役を保存</button>`}${U.mvMsg?`<p class="mute" style="color:var(--a)">${esc(U.mvMsg)}</p>`:''}</div>
   <div class="hostbar startbar"><button class="btn big" data-a="start" ${err?'disabled':''}>${err?'配役を人数に合わせてください':'ゲーム開始'}</button></div>`;
