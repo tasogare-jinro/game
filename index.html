@@ -870,7 +870,7 @@ function render(){
   else if(!pub)h='<p class="mute">部屋に接続中…</p>';
   else{
     const st=PJ(pub.j)||{};
-    if(st.phase==='lobby')h=lobbyHTML(st);else h=gameHTML(st);
+    if(st.phase==='lobby')h=(st.note?`<p class="err" style="text-align:center">${esc(st.note)}</p>`:'')+lobbyHTML(st);else h=gameHTML(st);
   }
   avStyles();
   const ae=document.activeElement,fid=ae&&ae.id&&$('#app').contains(ae)?ae.id:null,fv=fid?ae.value:null,fs=fid?ae.selectionStart:null;
@@ -1204,7 +1204,9 @@ function renderOverlay(force){
     const st=S.st||{};
     o.innerHTML=`<div class="ov" data-a="ovClose"><div class="sheet" style="height:auto;max-height:85vh"><div class="top"><h2>メニュー</h2><button class="mini" data-a="menuClose">閉じる</button></div>
     <p class="mute">部屋コード ${esc(S.code)}</p>${amHost()&&S.hkey?`<div class="card"><b>ホスト引き継ぎコード：<span style="font-size:20px;letter-spacing:.15em">${esc(S.hkey)}</span></b><p class="mute">このスマホが電池切れや故障で使えなくなったら、別の端末で部屋コードを入れて参加し、このコードを入れるとホストを引き継げます。ほかの人には見せないでください（スクショしておくと安心です）。</p></div>`:''}${st.comp?`<div class="card"><b>この村の配役</b><p class="mute" style="margin:2px 0 8px">タップすると詳しい説明が見られます</p><div class="cgrid">${IDS.filter(id=>st.comp[id]).map(id=>`<button class="gc cg" data-a="dexCard" data-v="${id}">${cardSVG(id)}${st.comp[id]>1?`<span class="cnt">×${st.comp[id]}</span>`:''}</button>`).join('')}</div></div>`:''}${st.rl?`<div class="card"><b>💞 恋人ランダム：あり</b><p class="mute">開始時に誰か2人が恋人になっています。2人とも生き残ると恋人の勝ち。片方が死ぬともう片方も後を追います。</p></div>`:''}
-    <button class="btn sub" data-a="dexOpen">役職図鑑</button>
+    <button class="btn sub" data-a="dexOpen">役職図鑑</button>${(amHost()||S.pass)&&st.phase&&st.phase!=='lobby'?`<div class="card"><b>ホストの操作</b>
+    ${U.endAsk==='keep'?`<p class="err">今のゲームを終わらせて、全員を部屋の待合室に戻しますか？</p><div class="row"><button class="btn ghost" data-a="endNo">やめる</button><button class="btn" data-a="endKeep">終了する</button></div>`:`<button class="btn ghost" data-a="endAsk" data-v="keep">ゲームを強制終了（部屋は残す）</button>`}
+    ${S.pass?'':U.endAsk==='kill'?`<p class="err">部屋を閉じて、全員を最初の画面に戻しますか？この部屋コードはもう使えません。</p><div class="row"><button class="btn ghost" data-a="endNo">やめる</button><button class="btn" data-a="endKill">部屋を閉じる</button></div>`:`<button class="btn ghost" data-a="endAsk" data-v="kill">部屋を閉じる（全員退出）</button>`}</div>`:''}
     ${U.quitAsk?`<p class="err">${S.pass?'1台で遊ぶのをやめますか？（このゲームは終了します）':'この端末を部屋から外しますか？'+(amHost()?'（ホストが抜けるとゲームは止まります）':'')}</p><div class="row"><button class="btn ghost" data-a="quitNo">やめる</button><button class="btn" data-a="leave">退室する</button></div>`:'<button class="btn ghost" data-a="quit">退室する</button>'}</div></div>`;
     return;
   }
@@ -1540,7 +1542,7 @@ async function enterRoom(code){U.cd='';
   SS.set('jo_room',code);
   S.unsub.push(Net.on(rp('host'),v=>{const was=S.host;S.host=v;if(v===S.uid&&was!==v)hostInit();if(was===S.uid&&v!==S.uid){G=null;if(hostActsSub){hostActsSub();hostActsSub=null}}render()}));
   S.unsub.push(Net.on(rp('players'),v=>{S.players=v||{};if(S.code&&S.st&&!S.players[S.uid]&&S.st.phase==='lobby'&&!amHost()){U.err='部屋から外されました';leave();return}if(amHost())lobbyPub();render()}));
-  S.unsub.push(Net.on(rp('pub'),v=>{S.pub=v;S.st=PJ(v&&v.j);render()}));
+  S.unsub.push(Net.on(rp('pub'),v=>{S.pub=v;S.st=PJ(v&&v.j);if(S.st&&S.st.phase==='closed'&&!amHost()){U.err='ホストが部屋を閉じました';leave();return}render()}));
   S.unsub.push(Net.on(rp('priv/'+S.uid),v=>{S.priv=v;syncChats();render()}));
   render();
 }
@@ -1568,7 +1570,7 @@ async function moveSeat(oldU,newU){
   if(G){const p=G.ps.find(x=>x.uid===oldU);if(p)p.uid=newU;
     Net.set(rp('priv/'+oldU),null);delete HC['priv/'+oldU];Net.set(rp('acts/'+oldU),null);publish()}
 }
-function lobbyPub(){if(!amHost()||G)return;hwrite('pub',{j:J({phase:'lobby',counts:U.counts})})}
+function lobbyPub(){if(!amHost()||G)return;hwrite('pub',{j:J({phase:'lobby',counts:U.counts,note:U.endNote||null})})}
 function leave(){
   if(S.pass){clearSubs();if(S.privSub){S.privSub();S.privSub=null}S.passNet&&S.passNet.reset();S.pass=false;LS.set('jo_pass_on',false);Net=S.onNet||null;S.uid=Net?Net.uid:null;
     S.code=null;S.pub=null;S.st=null;S.priv=null;G=null;for(const k in HC)delete HC[k];SS.del('jo_room');U.menu=false;U.chat=false;U.quitAsk=false;U.passAsk=null;render();return}
@@ -1625,7 +1627,7 @@ const ACT={
   gen:()=>{U.counts=generate(plist().length,U.level);saveCfg()},
   cfg:v=>{U.cfg[v]=!U.cfg[v];saveCfg()},
   talk:v=>{U.cfg.talk=Math.min(900,Math.max(30,U.cfg.talk+ +v));saveCfg()},
-  start:()=>{const ps=plist();if(validate(ps.length))return;Net.set(rp('acts'),null);hostStart(ps)},
+  start:()=>{const ps=plist();if(validate(ps.length))return;U.endNote=null;Net.set(rp('acts'),null);hostStart(ps)},
   opt:v=>{U.opt=v;U.sel=[];render()},
   sel:v=>{const me=PJ(S.priv.j),sp=me.spec,n=sp.opts?sp.by[U.opt].n:sp.n,s=+v,i=U.sel.indexOf(s);if(i>=0)U.sel.splice(i,1);else{U.sel.push(s);while(U.sel.length>n)U.sel.shift()}render()},
   ack:()=>{const me=PJ(S.priv.j);if(!me||!me.spec)return;Net.set(rp('acts/'+S.uid),{j:J({k:me.spec.k,ack:true,t:Date.now()})})},
@@ -1662,6 +1664,13 @@ const ACT={
   histOpen:v=>{U.histView=+v;U.ovTab='story';render();scrollTo(0,0)},histBack:()=>{U.histView=null;render()},
   storyCopy:async()=>{const o=(U.hist&&U.histView!=null&&(LS.get('jo_hist',[])[U.histView]||{}).o)||(S.pub&&S.pub.over)||(S.st&&S.st.over)||(U.histView!=null&&(LS.get('jo_hist',[])[U.histView]||{}).o);if(!o)return;try{await navigator.clipboard.writeText(storyText(o));U.copied='コピーしました'}catch(e){U.copied='コピーできませんでした'}render();setTimeout(()=>{U.copied=null;render()},2500)},
   menu:()=>{U.menu=true;U.quitAsk=false;renderOverlay()},menuClose:()=>{U.menu=false;renderOverlay()},
+  endAsk:v=>{U.endAsk=v;renderOverlay()},endNo:()=>{U.endAsk=null;renderOverlay()},
+  endKeep:()=>{U.endAsk=null;U.menu=false;if(S.pass&&S.uid!=='host')switchView('host');U.endNote='前のゲームはホストが途中で終了しました';ACT.again();render()},
+  endKill:()=>{U.endAsk=null;U.menu=false;G=null;if(hostActsSub){hostActsSub();hostActsSub=null}
+    const R0=`rooms/${S.code}/`,me=S.uid,ps=Object.keys(S.players||{}),X=(k,v)=>Net.set(R0+k,v).catch(()=>{});
+    X('pub',{j:J({phase:'closed'})});['state','acts','chat','chan','hkey','claim','req'].forEach(k=>X(k,null));
+    ps.forEach(u=>{X('priv/'+u,null);if(u!==me)X('players/'+u,null)});X('players/'+me,null);
+    U.err='部屋を閉じました';leave()},
   quit:()=>{U.quitAsk=true;renderOverlay()},quitNo:()=>{U.quitAsk=false;renderOverlay()},
   leave:()=>leave(),
   chat:()=>{U.chat=true;U.memo=false;renderOverlay()},chatClose:()=>{U.chat=false;render()},chTab:v=>{U.ch=v;renderOverlay()},
