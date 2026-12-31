@@ -306,7 +306,9 @@ function MockNet(){
 }
 async function FireNet(){
   const [A,AU,D]=await Promise.all([import(FB+'/firebase-app.js'),import(FB+'/firebase-auth.js'),import(FB+'/firebase-database.js')]);
-  const app=A.initializeApp(FIREBASE_CONFIG),auth=AU.getAuth(app),cred=await AU.signInAnonymously(auth),db=D.getDatabase(app),r=p=>D.ref(db,p);
+  const app=A.getApps().length?A.getApp():A.initializeApp(FIREBASE_CONFIG);let auth;
+  try{auth=AU.initializeAuth(app,{persistence:[AU.indexedDBLocalPersistence,AU.browserLocalPersistence,AU.inMemoryPersistence]})}catch(e){auth=AU.getAuth(app)}
+  const cred=auth.currentUser?{user:auth.currentUser}:await AU.signInAnonymously(auth),db=D.getDatabase(app),r=p=>D.ref(db,p);
   return {uid:cred.user.uid,on:(p,cb)=>D.onValue(r(p),s=>cb(s.val()),e=>{console.warn('listen',p,e.code);cb(null)}),
     get:async p=>(await D.get(r(p))).val(),set:(p,v)=>D.set(r(p),v),push:(p,v)=>D.push(r(p),v)};
 }
@@ -1531,7 +1533,7 @@ function leave(){
 /* ===================== 操作 ===================== */
 const ACT={
   async create(){
-    if(!Net||Net.local){U.err=U.offline?'ネットにつながっていません。「1台で遊ぶ」なら電波なしで遊べます':'接続を準備しています。少し待ってからもう一度押してください';return render()}
+    if(!Net||Net.local){U.err=U.offline?'ネットにつながっていません。「1台で遊ぶ」なら電波なしで遊べます':U.connFail?'サーバーにつながりませんでした。ページを読み込み直してください。続く場合は、Safariのプライベートブラウズやコンテンツブロッカーをオフにしてみてください':'接続を準備しています。少し待ってからもう一度押してください';return render()}
     U.name=($('#nm').value||'').trim();if(!U.name){U.err='名前を入れてください';return render()}LS.set('jo_name',U.name);
     U.err='';for(let i=0;i<20;i++){const c=String(1000+Math.random()*9000|0);if(await Net.get(`rooms/${c}/host`))continue;
       try{await Net.set(`rooms/${c}/host`,S.uid)}catch(e){continue}
@@ -1539,7 +1541,7 @@ const ACT={
     U.err='部屋を作れませんでした。もう一度お試しください';render();
   },
   async join(){
-    if(!Net||Net.local){U.err=U.offline?'ネットにつながっていません。「1台で遊ぶ」なら電波なしで遊べます':'接続を準備しています。少し待ってからもう一度押してください';return render()}
+    if(!Net||Net.local){U.err=U.offline?'ネットにつながっていません。「1台で遊ぶ」なら電波なしで遊べます':U.connFail?'サーバーにつながりませんでした。ページを読み込み直してください。続く場合は、Safariのプライベートブラウズやコンテンツブロッカーをオフにしてみてください':'接続を準備しています。少し待ってからもう一度押してください';return render()}
     U.name=($('#nm').value||'').trim();const c=($('#cd').value||'').trim();
     if(!U.name){U.err='名前を入れてください';return render()}if(!/^\d{4}$/.test(c)){U.err='部屋コードは4桁の数字です';return render()}
     LS.set('jo_name',U.name);
@@ -1637,7 +1639,12 @@ setInterval(()=>{const e=$('#tm');if(!e)return;const st=S.st;const t=st&&st.time
   if('serviceWorker' in navigator&&!MOCK&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
   if(LS.get('jo_pass_on',false)){S.passNet=LocalNet();Net=S.passNet;S.pass=true;S.uid='host';enterRoom('LOCAL')}
   if(!configured())return;
-  let on=null;try{on=MOCK?MockNet():await FireNet()}catch(e){U.offline=true;if(!S.pass)render();return}
+  let on=null;
+  if(MOCK)on=MockNet();
+  else{const TO=ms=>new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms));
+    for(let i=0;i<3&&!on;i++){try{on=await Promise.race([FireNet(),TO(12000+i*6000)])}catch(e){console.warn('connect',e);U.connErr=String(e&&e.message||e)}}
+    if(!on){U.offline=!navigator.onLine||!/timeout/.test(U.connErr||'');U.connFail=true;if(!S.pass)render();return}}
+  U.connFail=false;U.err='';
   S.onNet=on;if(S.pass)return;Net=on;S.uid=Net.uid;
   const saved=SS.get('jo_room',null);if(saved==='LOCAL'){SS.del('jo_room');return render()}
   if(saved){const mine=await Net.get(`rooms/${saved}/players/${S.uid}`);const h=await Net.get(`rooms/${saved}/host`);if(mine||h===S.uid)return enterRoom(saved);SS.del('jo_room')}
