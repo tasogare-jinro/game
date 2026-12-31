@@ -255,6 +255,8 @@ body.day .rb-v .rbig{color:#1f5fb0;text-shadow:none}body.day .rb-w .rbig{color:#
 .rhist{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);text-align:left}.rhist>b{display:block;margin-bottom:6px}
 .rh{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--line);font-weight:700}.rh .mute{flex:0 0 6.5em;font-size:12px;font-weight:400}.rh span:nth-child(2){flex:1;min-width:0}
 .rh b{font-size:18px}.rh b.rb-v{color:#8cc0ff}.rh b.rb-w{color:#ff6f5e}.rh b.rb-t{color:#cfa2ff}body.day .rh b.rb-v{color:#1f5fb0}body.day .rh b.rb-w{color:#b3261e}body.day .rh b.rb-t{color:#6a3aa8}
+.rrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px dashed var(--line)}.rrow:last-child{border-bottom:0}
+.rrow i{flex:none;font-style:normal;font-weight:700;font-size:13px;padding:3px 12px;border-radius:999px;border:1px solid var(--line);color:var(--mute,#9a8f7c)}.rrow i.on{border-color:var(--gold);color:var(--gold)}
 .passbar{position:sticky;bottom:0;z-index:30;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(16,12,9,0),rgba(16,12,9,.95) 35%)}
 body.day .passbar{background:linear-gradient(180deg,rgba(232,219,190,0),rgba(232,219,190,.95) 35%)}
 .passlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -495,7 +497,7 @@ function publish(){
 }
 function buildPub(){
   const reveal=G.cfg.reveal||G.over;
-  return {phase:G.phase,d:G.d,night:G.night?G.night.no:0,ann:G.ann,comp:G.cfg.showComp?G.comp:null,rl:!!G.cfg.randLovers,
+  return {phase:G.phase,d:G.d,night:G.night?G.night.no:0,ann:G.ann,comp:G.cfg.showComp?G.comp:null,rl:!!G.cfg.randLovers,cfg:G.cfg,
     gid:G.gid,hist:G.hist||[],players:G.ps.map(p=>({s:p.id,name:p.name,u:p.uid,alive:p.alive,dd:p.alive?null:p.dd,dk:p.alive?null:p.dk,role:(!p.alive&&reveal)||G.over?p.role:null})),
     timer:G.timer||null,prog:G.kind?{done:G.need.filter(s=>G.done[s]&&!(G.wait&&G.wait[s])).length,need:G.need.length}:null,
     hunter:G.kind==='hunter'?nm(G.need[0]):null,over:G.over?overInfo():null,ak:G.ak};
@@ -901,7 +903,7 @@ function lobbyHTML(st){
   <p class="mute" style="text-align:center">部屋コード</p><div class="code">${esc(S.code)}</div>
   <div class="card"><b>参加者 ${n}人</b><label class="mini avbtn"><input type="file" accept="image/*" data-f="img" hidden>自分の顔写真を変更</label>`;h+=`<div class="plist" style="margin-top:8px">${ps.map(p=>`<span class="${p.uid===S.uid?'me':''}">${av(p.uid,p.name)}${esc(p.name)}${host&&p.uid!==S.uid?` <button class="mini" style="min-height:28px;padding:0 8px" data-a="kick" data-v="${esc(p.uid)}" aria-label="${esc(p.name)}を外す">×</button>`:''}</span>`).join('')}</div></div>`;
   if(!host){
-    return h+`<div class="card"><b>配役（ホストが選択中）</b>${st.counts&&Object.keys(st.counts).length?chipsOf(st.counts):'<p class="mute">まだ決まっていません</p>'}</div><div class="lantern"></div><p class="mute" style="text-align:center">ホストが開始するのを待っています</p>`;
+    return h+`<div class="card"><b>配役（ホストが選択中）</b>${st.counts&&Object.keys(st.counts).length?chipsOf(st.counts):'<p class="mute">まだ決まっていません</p>'}</div>${rulesHTML(st.cfg)}<div class="lantern"></div><p class="mute" style="text-align:center">ホストが開始するのを待っています</p>`;
   }
   return h+rolesHTML(n);
 }
@@ -1203,7 +1205,7 @@ function renderOverlay(force){
   if(U.menu){
     const st=S.st||{};
     o.innerHTML=`<div class="ov" data-a="ovClose"><div class="sheet" style="height:auto;max-height:85vh"><div class="top"><h2>メニュー</h2><button class="mini" data-a="menuClose">閉じる</button></div>
-    <p class="mute">部屋コード ${esc(S.code)}</p>${amHost()&&S.hkey?`<div class="card"><b>ホスト引き継ぎコード：<span style="font-size:20px;letter-spacing:.15em">${esc(S.hkey)}</span></b><p class="mute">このスマホが電池切れや故障で使えなくなったら、別の端末で部屋コードを入れて参加し、このコードを入れるとホストを引き継げます。ほかの人には見せないでください（スクショしておくと安心です）。</p></div>`:''}${st.comp?`<div class="card"><b>この村の配役</b><p class="mute" style="margin:2px 0 8px">タップすると詳しい説明が見られます</p><div class="cgrid">${IDS.filter(id=>st.comp[id]).map(id=>`<button class="gc cg" data-a="dexCard" data-v="${id}">${cardSVG(id)}${st.comp[id]>1?`<span class="cnt">×${st.comp[id]}</span>`:''}</button>`).join('')}</div></div>`:''}${st.rl?`<div class="card"><b>💞 恋人ランダム：あり</b><p class="mute">開始時に誰か2人が恋人になっています。2人とも生き残ると恋人の勝ち。片方が死ぬともう片方も後を追います。</p></div>`:''}
+    <p class="mute">部屋コード ${esc(S.code)}</p>${amHost()&&S.hkey?`<div class="card"><b>ホスト引き継ぎコード：<span style="font-size:20px;letter-spacing:.15em">${esc(S.hkey)}</span></b><p class="mute">このスマホが電池切れや故障で使えなくなったら、別の端末で部屋コードを入れて参加し、このコードを入れるとホストを引き継げます。ほかの人には見せないでください（スクショしておくと安心です）。</p></div>`:''}${rulesHTML(st.cfg)}${st.comp?`<div class="card"><b>この村の配役</b><p class="mute" style="margin:2px 0 8px">タップすると詳しい説明が見られます</p><div class="cgrid">${IDS.filter(id=>st.comp[id]).map(id=>`<button class="gc cg" data-a="dexCard" data-v="${id}">${cardSVG(id)}${st.comp[id]>1?`<span class="cnt">×${st.comp[id]}</span>`:''}</button>`).join('')}</div></div>`:''}${st.rl?`<div class="card"><b>💞 恋人ランダム：あり</b><p class="mute">開始時に誰か2人が恋人になっています。2人とも生き残ると恋人の勝ち。片方が死ぬともう片方も後を追います。</p></div>`:''}
     <button class="btn sub" data-a="dexOpen">役職図鑑</button>${(amHost()||S.pass)&&st.phase&&st.phase!=='lobby'?`<div class="card"><b>ホストの操作</b>
     ${U.endAsk==='keep'?`<p class="err">今のゲームを終わらせて、全員を部屋の待合室に戻しますか？</p><div class="row"><button class="btn ghost" data-a="endNo">やめる</button><button class="btn" data-a="endKeep">終了する</button></div>`:`<button class="btn ghost" data-a="endAsk" data-v="keep">ゲームを強制終了（部屋は残す）</button>`}
     ${S.pass?'':U.endAsk==='kill'?`<p class="err">部屋を閉じて、全員を最初の画面に戻しますか？この部屋コードはもう使えません。</p><div class="row"><button class="btn ghost" data-a="endNo">やめる</button><button class="btn" data-a="endKill">部屋を閉じる</button></div>`:`<button class="btn ghost" data-a="endAsk" data-v="kill">部屋を閉じる（全員退出）</button>`}</div>`:''}
@@ -1570,7 +1572,9 @@ async function moveSeat(oldU,newU){
   if(G){const p=G.ps.find(x=>x.uid===oldU);if(p)p.uid=newU;
     Net.set(rp('priv/'+oldU),null);delete HC['priv/'+oldU];Net.set(rp('acts/'+oldU),null);publish()}
 }
-function lobbyPub(){if(!amHost()||G)return;hwrite('pub',{j:J({phase:'lobby',counts:U.counts,note:U.endNote||null})})}
+function lobbyPub(){if(!amHost()||G)return;hwrite('pub',{j:J({phase:'lobby',counts:U.counts,note:U.endNote||null,cfg:U.cfg})})}
+const CFG_L=[['noFirstKill','初日の夜は襲撃なし'],['showVotes','誰が誰に投票したか公開'],['reveal','死亡時に役職を公開'],['showComp','配役を全員に公開'],['randLovers','恋人をランダムで1組つくる'],['firstWhite','初日の占い白通知']];
+function rulesHTML(c){if(!c)return '';return `<div class="card"><b>この村のルール</b>${CFG_L.map(([k,t])=>`<div class="rrow"><span>${t}</span><i class="${c[k]?'on':''}">${c[k]?'オン':'オフ'}</i></div>`).join('')}${c.talk?`<div class="rrow"><span>議論の時間</span><i class="on">${Math.floor(c.talk/60)}分${c.talk%60?c.talk%60+'秒':''}</i></div>`:''}</div>`}
 function leave(){
   if(S.pass){clearSubs();if(S.privSub){S.privSub();S.privSub=null}S.passNet&&S.passNet.reset();S.pass=false;LS.set('jo_pass_on',false);Net=S.onNet||null;S.uid=Net?Net.uid:null;
     S.code=null;S.pub=null;S.st=null;S.priv=null;G=null;for(const k in HC)delete HC[k];SS.del('jo_room');U.menu=false;U.chat=false;U.quitAsk=false;U.passAsk=null;render();return}
