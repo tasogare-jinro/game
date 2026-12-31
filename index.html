@@ -852,6 +852,7 @@ const pname=s=>{const p=S.st&&S.st.players&&S.st.players[s];return p?p.name:'?'}
 const configured=()=>MOCK||!FIREBASE_CONFIG.apiKey.startsWith('ここ');
 
 function render(){
+  {const a=document.getElementById('nm'),b=document.getElementById('cd');if(a)U.name=a.value;if(b)U.cd=b.value}
   const pub=S.pub,ss=S.st;
   document.body.className=ss&&(['day','vote'].includes(ss.phase)||(ss.phase==='ann'&&ss.d>0&&ss.ann&&!/夜/.test(ss.ann.title)))?'day':'';
   let h='';
@@ -878,7 +879,7 @@ function homeHTML(){
   <div class="avsel">${Array.from({length:15},(_,k)=>k+1).map(i=>`<button class="avopt${!U.img&&U.av===i?' on':''}" data-a="avPick" data-v="${i}" style="background-image:url(av/${i}.jpg)" aria-label="肖像画${i}"></button>`).join('')}<button class="avopt auto${!U.img&&!U.av?' on':''}" data-a="avPick" data-v="0">おまかせ</button></div>
   <label class="mute" for="nm">あなたの名前</label><input id="nm" class="inp" data-f="name" value="${esc(U.name)}" maxlength="10" placeholder="例：たろう">
   <button class="btn big" data-a="create" ${configured()?'':'disabled'}>部屋を作る（ホスト）</button>
-  <div class="row"><input class="inp" data-f="code" id="cd" inputmode="numeric" maxlength="4" placeholder="部屋コード4桁" style="flex:1"><button class="btn" data-a="join" style="flex:0 0 40%" ${configured()?'':'disabled'}>参加</button></div>
+  <div class="row"><input class="inp" data-f="code" id="cd" inputmode="numeric" maxlength="4" value="${esc(U.cd||'')}" placeholder="部屋コード4桁" style="flex:1"><button class="btn" data-a="join" style="flex:0 0 40%" ${configured()?'':'disabled'}>参加</button></div>
   ${U.err?`<p class="err">${esc(U.err)}</p>`:''}
   <button class="btn sub" data-a="passStart">📱 1台で回して遊ぶ（ネット不要）</button>${U.offline?`<p class="mute" style="text-align:center">今はネットにつながっていません。1台で回して遊ぶモードは使えます。</p>`:''}
   <button class="btn ghost" data-a="dexOpen">役職カード一覧（${IDS.length}種）</button>
@@ -1522,7 +1523,7 @@ function memoOverlay(o,force){
 /* ===================== 接続・購読 ===================== */
 function clearSubs(){S.unsub.forEach(f=>{try{f()}catch(e){}});S.unsub=[];Object.values(S.chatUnsub).forEach(f=>{try{f()}catch(e){}});S.chatUnsub={};S.chats={}}
 let hostActsSub=null;
-async function enterRoom(code){
+async function enterRoom(code){U.cd='';
   clearSubs();S.code=code;S.pub=null;S.st=null;S.priv=null;S.players={};S.host=null;G=null;for(const k in HC)delete HC[k];
   SS.set('jo_room',code);
   S.unsub.push(Net.on(rp('host'),v=>{const was=S.host;S.host=v;if(v===S.uid&&was!==v)hostInit();if(was===S.uid&&v!==S.uid){G=null;if(hostActsSub){hostActsSub();hostActsSub=null}}render()}));
