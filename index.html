@@ -1223,10 +1223,13 @@ function renderOverlay(force){
     if(!chans.length){U.chat=false;o.innerHTML='';return}
     if(!chans.includes(U.ch))U.ch=chans[0];
     const msgs=S.chats[U.ch]||[];U.seen[S.code+U.ch]=msgs.length;LS.set('jo_seen',U.seen);
+    const logH=msgs.length?msgs.map(m=>`<div class="bubw${m.u===S.uid?' me':''}">${m.u===S.uid?'':av(m.u,m.n)}<div class="bub${m.u===S.uid?' me':''}"><b>${esc(m.n)}</b>${esc(m.x)}</div></div>`).join(''):'<p class="mute">まだメッセージはありません。ここでの会話はメンバーにしか見えません。</p>';
+    const sh=o.querySelector('.sheet[data-ch]'),sig=U.ch+'|'+chans.join(',');
+    if(!force&&sh&&sh.dataset.ch===sig&&o.querySelector('#ci')){const cl=$('#cl');if(cl.innerHTML!==logH){const atB=cl.scrollHeight-cl.scrollTop-cl.clientHeight<60;cl.innerHTML=logH;if(atB)cl.scrollTop=cl.scrollHeight}return}
     const keep=o.querySelector('#ci'),val=keep?keep.value:'',foc=document.activeElement===keep;
-    o.innerHTML=`<div class="ov" data-a="ovClose"><div class="sheet"><div class="top"><h2>${CHAN[U.ch]}</h2><button class="mini" data-a="chatClose">閉じる</button></div>
+    o.innerHTML=`<div class="ov" data-a="ovClose"><div class="sheet" data-ch="${esc(sig)}"><div class="top"><h2>${CHAN[U.ch]}</h2><button class="mini" data-a="chatClose">閉じる</button></div>
     ${chans.length>1?`<div class="tabs">${chans.map(c=>`<button class="${c===U.ch?'on':''}" data-a="chTab" data-v="${c}">${CHAN[c].replace('チャット','')}</button>`).join('')}</div>`:''}
-    <div class="chatlog" id="cl">${msgs.length?msgs.map(m=>`<div class="bubw${m.u===S.uid?' me':''}">${m.u===S.uid?'':av(m.u,m.n)}<div class="bub${m.u===S.uid?' me':''}"><b>${esc(m.n)}</b>${esc(m.x)}</div></div>`).join(''):'<p class="mute">まだメッセージはありません。ここでの会話はメンバーにしか見えません。</p>'}</div>
+    <div class="chatlog" id="cl">${logH}</div>
     <form class="row" data-f="chatForm" style="margin-top:8px"><input id="ci" class="inp" maxlength="200" placeholder="メッセージ" autocomplete="off"><button class="btn" style="flex:0 0 30%;margin:0">送信</button></form></div></div>`;
     const ci=$('#ci');ci.value=val;if(foc)ci.focus();const cl=$('#cl');cl.scrollTop=cl.scrollHeight;
     return;
