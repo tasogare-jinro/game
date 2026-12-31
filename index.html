@@ -571,11 +571,11 @@ function spec(p,kind,opt){
   const act=()=>{N.acted[p.id]=1};
   const one=(label,fn,c=others)=>({label,cands:c,picks:1,done:s=>{act();return fn(s[0])}});
   switch(p.role){
-  case 'seer':case 'sage':case 'pseer':case 'kitsune':if(first&&G.cfg.firstWhite&&(p.role==='seer'||p.role==='pseer'))return dummy('今夜は占いのかわりに、初日の白通知（確定で「人間」の1人）が届いています。上のお知らせを確認してください。');return one('占う人を1人選んでください',t=>{const T=P(t),rev=(G.illuPrev||[]).includes(t);let r;
+  case 'seer':case 'sage':case 'pseer':case 'kitsune':if(first&&G.cfg.firstWhite&&(p.role==='seer'||p.role==='pseer'))return dummy('今夜は占いのかわりに、初日の白通知（確定で「人間」の1人）が届いています。上のお知らせを確認してください。');{const dv=p.divd||[],c=others.filter(x=>!dv.includes(x));return one('占う人を1人選んでください',t=>{const T=P(t),rev=(G.illuPrev||[]).includes(t);let r;(p.divd=p.divd||[]).push(t);
     if(p.role==='pseer')r=Math.random()<.5?'人狼':'人間';
     else if(p.role==='sage')r=rev?R[pick(IDS.filter(x=>x!==T.role))].n:R[T.role].n;
     else{r=appear(T);if(rev)r=r==='人狼'?'人間':'人狼'}
-    N.divs.push([p.id,t,r]);const m=`占い結果：${T.name} は「${r}」`;tell(p,m);return m});
+    N.divs.push([p.id,t,r]);const m=`占い結果：${T.name} は「${r}」`;tell(p,m);return m},c.length?c:others)}
   case 'medium':{const e=G.lastExec;return {label:'霊媒の結果',info:first?'初日の夜は結果がありません。':!e.length?'昨日は処刑がありませんでした。':e.map(i=>`昨日処刑された ${nm(i)} は「${isPack(P(i))?'人狼':'人間'}」でした。`).join('\n'),done:()=>{if(!first)e.forEach(i=>tell(p,`昨日処刑された ${nm(i)} は「${isPack(P(i))?'人狼':'人間'}」でした。`));return '確認しました。'}}}
   case 'knight':return one('護衛する人を1人選んでください',t=>{N.guard.push(t);EV({t:'guard',by:p.id,tgt:t,k:'knight'});log(`騎士${p.name}が${nm(t)}を護衛`);return `今夜は ${nm(t)} を守ります。`});
   case 'doctor':return Object.assign(one('守る人を1人選んでください',t=>{N.guard.push(t);EV({t:'guard',by:p.id,tgt:t,k:'doctor'});p.lastProt=t;log(`医者${p.name}が${nm(t)}を守った`);return `今夜は ${nm(t)} を守ります。`},al.map(x=>x.id).filter(i=>i!==p.lastProt)),{info:p.lastProt!=null?`前の夜に守った ${nm(p.lastProt)} は選べません。`:''});
@@ -626,7 +626,7 @@ function hostStart(players){
   if(G.cfg.randLovers&&G.ps.length>=2){const[a,b]=shuffle(G.ps.slice()).slice(0,2);a.lover=b.id;b.lover=a.id;a.lsrc=b.lsrc='rand';log(`恋人（ランダム）：${a.name}と${b.name}`);[a,b].forEach((x,i)=>tell(x,`あなたは ${(i?a:b).name} と恋人になりました。役職はそのまま、2人で生き残れば勝利。相手が死ぬと後を追います。恋人チャットが使えます。`))}
   if(G.cfg.firstWhite)G.ps.filter(p=>p.role==='seer'||p.role==='pseer').forEach(p=>{
     const pool=G.ps.filter(x=>x.id!==p.id&&(p.role==='pseer'||R[x.role].team==='village'));if(!pool.length)return;
-    const t=pick(pool),s0=G.stamp;G.stamp='初日の白通知';tell(p,`占い結果：${t.name} は「人間」`);G.stamp=s0;log(`初日の白通知：${R[p.role].n}${p.name}に${t.name}`)});
+    const t=pick(pool),s0=G.stamp;(p.divd=p.divd||[]).push(t.id);G.stamp='初日の白通知';tell(p,`占い結果：${t.name} は「人間」`);G.stamp=s0;log(`初日の白通知：${R[p.role].n}${p.name}に${t.name}`)});
   announce('役職が配られました',[{t:'画面上の「あなたの役職」を、周りに見られないように確認してください。'},{t:'全員が確認できたら、ホストが夜をはじめます。'}],'night');
   if(S.pass)hostAnnNext();
 }
