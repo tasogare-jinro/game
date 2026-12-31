@@ -569,7 +569,7 @@ function spec(p,kind,opt){
   const act=()=>{N.acted[p.id]=1};
   const one=(label,fn,c=others)=>({label,cands:c,picks:1,done:s=>{act();return fn(s[0])}});
   switch(p.role){
-  case 'seer':case 'sage':case 'pseer':case 'kitsune':return one('占う人を1人選んでください',t=>{const T=P(t),rev=(G.illuPrev||[]).includes(t);let r;
+  case 'seer':case 'sage':case 'pseer':case 'kitsune':if(first&&G.cfg.firstWhite&&(p.role==='seer'||p.role==='pseer'))return dummy('今夜は占いのかわりに、初日の白通知（確定で「人間」の1人）が届いています。上のお知らせを確認してください。');return one('占う人を1人選んでください',t=>{const T=P(t),rev=(G.illuPrev||[]).includes(t);let r;
     if(p.role==='pseer')r=Math.random()<.5?'人狼':'人間';
     else if(p.role==='sage')r=rev?R[pick(IDS.filter(x=>x!==T.role))].n:R[T.role].n;
     else{r=appear(T);if(rev)r=r==='人狼'?'人間':'人狼'}
