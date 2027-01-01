@@ -260,6 +260,8 @@ body.day .rb-v .rbig{color:#1f5fb0;text-shadow:none}body.day .rb-w .rbig{color:#
 .hbpill{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:12;padding:10px 16px;border-radius:999px;border:1px solid var(--gold);background:rgba(20,14,9,.94);color:var(--gold);font:inherit;font-weight:700;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer}
 body.day .hbpill{background:rgba(245,235,210,.97)}
 .hbh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ov{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%)}
+.ov .sheet{max-height:calc(var(--vvh,100vh) - 12px)}
 .passbar{position:sticky;bottom:0;z-index:30;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(16,12,9,0),rgba(16,12,9,.95) 35%)}
 body.day .passbar{background:linear-gradient(180deg,rgba(232,219,190,0),rgba(232,219,190,.95) 35%)}
 .passlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -1239,7 +1241,8 @@ function renderOverlay(force){
     const msgs=S.chats[U.ch]||[];U.seen[S.code+U.ch]=msgs.length;LS.set('jo_seen',U.seen);
     const logH=msgs.length?msgs.map(m=>`<div class="bubw${m.u===S.uid?' me':''}">${m.u===S.uid?'':av(m.u,m.n)}<div class="bub${m.u===S.uid?' me':''}"><b>${esc(m.n)}</b>${esc(m.x)}</div></div>`).join(''):'<p class="mute">まだメッセージはありません。ここでの会話はメンバーにしか見えません。</p>';
     const sh=o.querySelector('.sheet[data-ch]'),sig=U.ch+'|'+chans.join(',');
-    if(!force&&sh&&sh.dataset.ch===sig&&o.querySelector('#ci')){const cl=$('#cl');if(cl.innerHTML!==logH){const atB=cl.scrollHeight-cl.scrollTop-cl.clientHeight<60;cl.innerHTML=logH;if(atB)cl.scrollTop=cl.scrollHeight}return}
+    if(!force&&sh&&sh.dataset.ch===sig&&o.querySelector('#ci')){const cl=$('#cl');if(U.clH!==logH){U.clH=logH;const atB=cl.scrollHeight-cl.scrollTop-cl.clientHeight<60;cl.innerHTML=logH;if(atB)cl.scrollTop=cl.scrollHeight}return}
+    U.clH=logH;
     const keep=o.querySelector('#ci'),val=keep?keep.value:'',foc=document.activeElement===keep;
     o.innerHTML=`<div class="ov" data-a="ovClose"><div class="sheet" data-ch="${esc(sig)}"><div class="top"><h2>${CHAN[U.ch]}</h2><button class="mini" data-a="chatClose">閉じる</button></div>
     ${chans.length>1?`<div class="tabs">${chans.map(c=>`<button class="${c===U.ch?'on':''}" data-a="chTab" data-v="${c}">${CHAN[c].replace('チャット','')}</button>`).join('')}</div>`:''}
@@ -1716,6 +1719,7 @@ document.addEventListener('input',e=>{const m=e.target.dataset&&e.target.dataset
 document.addEventListener('submit',e=>{if(e.target.dataset.f==='chatForm'){e.preventDefault();const i=$('#ci'),x=i.value.trim();if(!x)return;i.value='';
   const me=PJ(S.priv.j);const myName=((S.st&&S.st.players||[]).find(p=>p.u===S.uid)||{}).name||U.name;
   const st0=S.st||{};Net.push(rp('chat/'+U.ch),{u:S.uid,n:myName,x:x.slice(0,200),t:Date.now(),g:st0.gid||0,w:st0.phase==='night'?'n':'d',nd:st0.phase==='night'?(st0.d||0)+1:(st0.d||0)}).catch(err=>console.warn(err))}});
+{const vv=window.visualViewport;if(vv){const f=()=>{const r=document.documentElement.style;r.setProperty('--vvh',vv.height+'px');r.setProperty('--vvt',vv.offsetTop+'px')};vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()}}
 setInterval(()=>{const e=$('#tm');if(!e)return;const st=S.st;const t=st&&st.timer;if(!t)return;const s=t.paused?t.left:Math.max(0,Math.round((t.end-Date.now())/1000));e.textContent=fmt(s);e.classList.toggle('end',s<=0);if(s===0&&!e.dataset.v){e.dataset.v=1;try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(x){}}},500);
 
 (async()=>{
