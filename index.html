@@ -768,7 +768,7 @@ function tally(){
   if(tops.length>1&&!G.runoff){
     G.runoff=true;G.cands=tops;G.votes={};
     lines.push({t:`同票：${tops.map(nm).join('、')}\nこの中から決選投票をします。`});
-    G.phase='ann';G.ann={title:'投票結果',lines,next:'runoff'};return publish();
+    return announce('投票結果',lines,'runoff');
   }
   let t=tops[0];if(tops.length>1){t=pick(tops);lines.push({t:'決選投票も同票のため、ランダムで決定しました。'})}
   execute([t],lines);
