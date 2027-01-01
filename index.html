@@ -516,7 +516,7 @@ function publish(){
 }
 function buildPub(){
   const reveal=G.cfg.reveal||G.over;
-  return {phase:G.phase,d:G.d,night:G.night?G.night.no:0,ann:G.ann,comp:G.cfg.showComp?G.comp:null,rl:!!G.cfg.randLovers,cfg:G.cfg,
+  return {phase:G.phase,d:G.d,night:G.night?G.night.no:0,ann:G.ann,annProg:G.phase==='ann'?{done:alive().filter(p=>G.annAck&&G.annAck[p.id]).length,total:alive().length}:null,comp:G.cfg.showComp?G.comp:null,rl:!!G.cfg.randLovers,cfg:G.cfg,
     gid:G.gid,hist:G.hist||[],players:G.ps.map(p=>({s:p.id,name:p.name,u:p.uid,alive:p.alive,dd:p.alive?null:p.dd,dk:p.alive?null:p.dk,role:(!p.alive&&reveal)||G.over?p.role:null})),
     timer:G.timer||null,prog:G.kind?{done:G.need.filter(s=>G.done[s]&&!(G.wait&&G.wait[s])).length,need:G.need.length}:null,
     hunter:G.kind==='hunter'?nm(G.need[0]):null,over:G.over?overInfo():null,ak:G.ak};
@@ -550,6 +550,7 @@ function knows(p){
 function buildPriv(p){
   const shown=p.role==='pseer'?'seer':p.role;
   const o={s:p.id,role:shown,team:p.cult?'教団（信者）':FN[R[shown].f],knows:knows(p),msgs:p.msgs.slice().reverse(),alive:p.alive,chans:Object.keys(CHAN).filter(c=>chanOf(p).includes(c))};
+  o.annOk=!!(G.annAck&&G.annAck[p.id]);o.annk=G.annN||0;
   if(G.kind&&G.need.includes(p.id)){
     o.spec=serSpec(p);o.done=!!G.done[p.id];o.res=G.res[p.id]||null;o.wait=!!(G.wait&&G.wait[p.id]);
   }
@@ -649,7 +650,7 @@ function hostStart(players){
   announce('役職が配られました',[{t:'画面上の「あなたの役職」を、周りに見られないように確認してください。'},{t:'全員が確認できたら、ホストが夜をはじめます。'}],'night');
   if(S.pass)hostAnnNext();
 }
-function announce(title,lines,next){G.phase='ann';G.kind=null;G.ann={title,lines,next};publish()}
+function announce(title,lines,next){G.phase='ann';G.kind=null;G.ann={title,lines,next};G.annN=(G.annN||0)+1;G.annAck={};publish()}
 function startAction(kind,need){
   G.akn++;G.ak='a'+G.akn;G.kind=kind;G.need=need;G.done={};G.sig={};G.res={};G.wait={};G.phase=kind;
   if(kind==='vote')need.forEach(s=>{if(G.silenced.includes(s)){G.done[s]=true;G.res[s]='今日は投票できません。'}});
@@ -660,6 +661,9 @@ function onActs(all){
   if(G&&G.over&&all){let c=false;G.sv=G.sv||{};
     for(const uid in all){const a=PJ(all[uid]&&all[uid].j);if(!a||!a.sv||a.sv.gid!==G.gid)continue;const p=G.ps.find(x=>x.uid===uid);if(!p)continue;const j=J(a.sv);if(J(G.sv[p.id])!==j){G.sv[p.id]=PJ(j);c=true}}
     if(c)publish();return}
+  if(G&&!G.over&&G.phase==='ann'&&all&&!S.pass){let c=false;G.annAck=G.annAck||{};
+    for(const uid in all){const a=PJ(all[uid]&&all[uid].j);if(!a||a.annk!==G.annN)continue;const p=G.ps.find(x=>x.uid===uid);if(p&&p.alive&&!G.annAck[p.id]){G.annAck[p.id]=true;c=true}}
+    if(c){if(alive().every(p=>G.annAck[p.id]))return hostAnnNext();publish()}return}
   if(!G||G.over||!G.kind||!all)return;let ch=false;
   for(const uid in all){
     const a=PJ(all[uid]&&all[uid].j);if(!a||a.k!==G.ak)continue;
@@ -997,7 +1001,9 @@ function gameHTML(st){
 }
 function phaseHTML(st,me){
   const sp=me&&me.spec;
-  if(st.phase==='ann')return `<div class="card"><h2>${esc(st.ann.title)}</h2>${linesHTML(st.ann.lines)}${amHost()?'':'<p class="mute">ホストが次へ進めます</p>'}</div>`;
+  if(st.phase==='ann'){const ap=st.annProg,ok=me&&me.annOk;
+    const foot=S.pass?(amHost()?'':'<p class="mute">ホストが次へ進めます</p>'):!me||!me.alive?`<p class="mute">全員の確認を待っています${ap?`（${ap.done}/${ap.total}）`:''}</p>`:ok?`<p class="mute" style="text-align:center">ほかの人の確認を待っています${ap?`（${ap.done}/${ap.total}）`:''}</p>`:`<button class="btn big" data-a="annOk">確認した</button><p class="mute" style="text-align:center">全員が確認すると自動で進みます${ap?`（${ap.done}/${ap.total}）`:''}</p>`;
+    return `<div class="card"><h2>${esc(st.ann.title)}</h2>${linesHTML(st.ann.lines)}${foot}</div>`}
   if(st.phase==='day'){
     return `<h2>議論の時間</h2><div class="timer" id="tm">--:--</div>${st.timer&&st.timer.paused?'<p class="mute" style="text-align:center">一時停止中</p>':''}${playersHTML(st)}`;
   }
@@ -1659,6 +1665,7 @@ const ACT={
   start:()=>{const ps=plist();if(validate(ps.length))return;U.endNote=null;Net.set(rp('acts'),null);hostStart(ps)},
   opt:v=>{U.opt=v;U.sel=[];render()},
   sel:v=>{const me=PJ(S.priv.j),sp=me.spec,n=sp.opts?sp.by[U.opt].n:sp.n,s=+v,i=U.sel.indexOf(s);if(i>=0)U.sel.splice(i,1);else{U.sel.push(s);while(U.sel.length>n)U.sel.shift()}render()},
+  annOk:()=>{const me=PJ(S.priv.j);if(!me)return;Net.set(rp('acts/'+S.uid),{j:J({annk:me.annk,t:Date.now()})})},
   ack:()=>{const me=PJ(S.priv.j);if(!me||!me.spec)return;Net.set(rp('acts/'+S.uid),{j:J({k:me.spec.k,ack:true,t:Date.now()})})},
   submit:()=>{const me=PJ(S.priv.j);U.edit=false;Net.set(rp('acts/'+S.uid),{j:J({k:me.spec.k,sel:U.sel,opt:U.opt})})},
   edit:()=>{U.edit=true;U.sel=[];render()},
@@ -1720,7 +1727,7 @@ document.addEventListener('submit',e=>{if(e.target.dataset.f==='chatForm'){e.pre
   const me=PJ(S.priv.j);const myName=((S.st&&S.st.players||[]).find(p=>p.u===S.uid)||{}).name||U.name;
   const st0=S.st||{};Net.push(rp('chat/'+U.ch),{u:S.uid,n:myName,x:x.slice(0,200),t:Date.now(),g:st0.gid||0,w:st0.phase==='night'?'n':'d',nd:st0.phase==='night'?(st0.d||0)+1:(st0.d||0)}).catch(err=>console.warn(err))}});
 {const vv=window.visualViewport;if(vv){const f=()=>{const r=document.documentElement.style;r.setProperty('--vvh',vv.height+'px');r.setProperty('--vvt',vv.offsetTop+'px')};vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()}}
-setInterval(()=>{const e=$('#tm');if(!e)return;const st=S.st;const t=st&&st.timer;if(!t)return;const s=t.paused?t.left:Math.max(0,Math.round((t.end-Date.now())/1000));e.textContent=fmt(s);e.classList.toggle('end',s<=0);if(s===0&&!e.dataset.v){e.dataset.v=1;try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(x){}}},500);
+setInterval(()=>{const e=$('#tm');if(!e)return;const st=S.st;const t=st&&st.timer;if(!t)return;const s=t.paused?t.left:Math.max(0,Math.round((t.end-Date.now())/1000));e.textContent=fmt(s);e.classList.toggle('end',s<=0);if(s<=0&&!t.paused&&st.phase==='day'&&G&&amHost()&&G.phase==='day'&&U.autoV!==G.gid+'_'+G.d){U.autoV=G.gid+'_'+G.d;startVote()}if(s===0&&!e.dataset.v){e.dataset.v=1;try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(x){}}},500);
 
 (async()=>{
   loadArt();render();
